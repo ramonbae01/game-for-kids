@@ -69,7 +69,10 @@ button{cursor:pointer;border:none}
 .medal{font-size:26px;width:34px;text-align:center}
 .spect{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;display:none;
   background:#fff;border:3px solid var(--ink);border-radius:999px;padding:8px 16px;font-size:17px;box-shadow:0 4px 0 var(--ink);white-space:nowrap}
-.spect.show{display:block}
+.spect.show{display:flex}
+.spect{align-items:center;gap:10px;padding:6px 8px !important}
+.spect button{width:44px;height:44px;border-radius:14px;background:#ffd23f;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);font-size:20px;pointer-events:auto}
+.spect span{min-width:150px;text-align:center}
 </style>
 </head>
 <body>
@@ -88,7 +91,7 @@ button{cursor:pointer;border:none}
 </div>
 <div class="toast" id="toast"></div>
 <div class="count" id="count"></div>
-<div class="spect" id="spect">👀 친구들이 아직 달리고 있어요…</div>
+<div class="spect" id="spect"><button id="spPrev" aria-label="이전 친구">◀</button><span id="spName">👀 친구들을 구경해요…</span><button id="spNext" aria-label="다음 친구">▶</button></div>
 
 <!-- 처음 화면 -->
 <div class="panel show" id="start">
@@ -519,14 +522,20 @@ function makeRow(i){
   rows.set(i, row);
   return row;
 }
+function focusRow(){
+  const g = player.dead && mp.watch ? ghosts.get(mp.watch) : null;
+  return g ? g.row : player.row;
+}
 function ensureRows(){
-  let hi = player.row + 26;
+  const base = focusRow();
+  let hi = base + 26;
   ghosts.forEach(g => { hi = Math.max(hi, g.row + 8); });
+  const lo = Math.min(base, player.row) - 9;
   for(let i = -6; i <= hi; i++){
-    if(i < player.row - 9) continue;
+    if(i < lo) continue;
     if(!rows.has(i)) makeRow(i);
   }
-  for(const [i, r] of rows) if(i < player.row - 12){ scene.remove(r.group); rows.delete(i); }
+  for(const [i, r] of rows) if(i < base - 12 && i < player.row - 12){ scene.remove(r.group); rows.delete(i); }
 }
 /* 움직이는 것들의 위치는 "경주 시간"으로 계산해요 → 모두의 화면에서 똑같아요 */
 function wrapX(x0, d, speed, len, T){
@@ -616,7 +625,7 @@ function die(why){
   else if(why==='train'){ SFX.splat(); burst(chick.position, 0xfff3c4, 18); chick.userData.fly = {vx:(rows.get(player.row) || {dir:1}).dir*14, vy:9}; }
   else if(why==='water' || why==='swept'){ SFX.splash(); burst(chick.position, 0x9fe3ff, 16); chick.userData.sink = true; }
   else if(why==='late'){ SFX.wind(); chick.userData.fly = {vx:0, vy:12, spin:true}; }
-  if(mp.code){ sendState(true); setTimeout(() => { if(!mp.finished){ show('spect'); $('spect').textContent = WHY[why].split('!')[0] + '! 👀 친구들을 구경해요…'; } }, 1100); }
+  if(mp.code){ sendState(true); setTimeout(() => { if(!mp.finished){ pickWatch(0); show('spect'); } }, 1100); }
   else setTimeout(() => gameOver(why), 1100);
 }
 function gameOver(why){
@@ -733,7 +742,7 @@ function handleRoom(room){
   }
   if(room.round !== mp.round){
     // 새 판 시작!
-    mp.round = room.round; mp.startAt = room.startAt; mp.finished = false;
+    mp.round = room.round; mp.startAt = room.startAt; mp.finished = false; mp.watch = null;
     ['room','results','spect','over','start','lobby'].forEach(hide);
     ghosts.forEach(g => scene.remove(g.mesh)); ghosts.clear();
     const startXs = [0, -2, 2, -4, 4, -1];
@@ -759,6 +768,12 @@ function handleRoom(room){
     .map(p => Object.assign({}, p, {score:p.round===mp.round ? p.score : 0, dead:p.round===mp.round ? p.dead : false})));
   $('rank').innerHTML = list.map((p, k) => `<div class="${p.pid===mp.pid ? 'me' : ''} ${p.dead ? 'out' : ''}">${k+1}. <i style="background:${CHICK_CSS[p.c]}"></i>${esc(p.name)} ${p.score}</div>`).join('');
   // 모두 끝났으면 결과
+  if(player.dead && !mp.finished){
+    const w = mp.watch && ghosts.get(mp.watch);
+    if(!w || w.dead || w.gone) pickWatch(0);    // 보던 친구가 탈락하면 다음 친구로
+    else updateWatchLabel();
+    ensureRows();
+  }
   const everyoneDone = room.players.every(p => p.pid===mp.pid ? player.dead : ((p.round===mp.round && p.dead) || p.age > 15000));
   if(everyoneDone && player.dead && !mp.finished) showResults(list);
 }
@@ -776,6 +791,35 @@ function showResults(list){
   if(player.maxRow > best){ best = player.maxRow; store.set('cr_best', best); $('best').textContent = '🏆 ' + best; }
   show('results');
 }
+
+
+/* ---------- 👀 탈락하면 살아 있는 친구 화면 보기 ---------- */
+function aliveFriends(){
+  if(!mp.room) return [];
+  return mp.room.players.filter(p => p.pid !== mp.pid && ghosts.has(p.pid) && !ghosts.get(p.pid).dead && !ghosts.get(p.pid).gone)
+    .sort((a, b) => ghosts.get(b.pid).row - ghosts.get(a.pid).row);
+}
+function setWatchLook(){
+  ghosts.forEach((g, pid) => g.mesh.traverse(o => {
+    if(o.material && o.material.transparent && !o.isSprite) o.material.opacity = pid===mp.watch ? .95 : .55;
+  }));
+}
+function updateWatchLabel(){
+  const p = mp.room && mp.room.players.find(x => x.pid===mp.watch), g = mp.watch && ghosts.get(mp.watch);
+  $('spName').textContent = p && g ? `👀 ${p.name} 보는 중 · ${g.row}칸` : '👀 친구들을 구경해요…';
+  const n = aliveFriends().length;
+  $('spPrev').hidden = $('spNext').hidden = n < 2;
+}
+function pickWatch(step){
+  const list = aliveFriends();
+  if(!list.length){ mp.watch = null; updateWatchLabel(); return; }
+  let k = list.findIndex(p => p.pid===mp.watch);
+  k = k < 0 ? 0 : (k + step + list.length) % list.length;   // 처음엔 가장 앞선 친구
+  mp.watch = list[k].pid;
+  setWatchLook(); updateWatchLabel(); ensureRows();
+}
+$('spPrev').onclick = e => { e.stopPropagation(); pickWatch(-1); };
+$('spNext').onclick = e => { e.stopPropagation(); pickWatch(1); };
 
 /* ---------- 매 프레임 ---------- */
 let last = performance.now(), blink = 0;
@@ -869,8 +913,10 @@ function frame(now){
   if(mp.code){
     // 같이 달리기: 내 병아리를 항상 화면 한가운데에
     const k = Math.min(1, dt * 7);
-    camX += (chick.position.x - camX) * k;
-    camZ += (chick.position.z - camZ) * k;
+    const wg = player.dead && mp.watch ? ghosts.get(mp.watch) : null;
+    const tgt = wg ? wg.mesh.position : chick.position;
+    camX += (tgt.x - camX) * k;
+    camZ += (tgt.z - camZ) * k;
     camera.position.set(camX + 2.4, 10.5, camZ + 6.6);
     camera.lookAt(camX, .3, camZ - .2);
   } else {
