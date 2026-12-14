@@ -523,7 +523,7 @@ function resetGame(seed, colorIdx, startX){
   for(let i = -6; i < 0; i++) makeRow(i);
   ensureRows();
   $('score').textContent = '0';
-  camX = 0; camZ = 0;
+  camX = mp.code ? (startX || 0) : 0; camZ = 0;      // 같이 달리기는 내 출발 칸부터 가운데에
 }
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
 
@@ -812,11 +812,20 @@ function frame(now){
     p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt;
     if(p.life <= 0 || p.m.position.y < -1){ scene.remove(p.m); particles.splice(k, 1); }
   }
-  const focusZ = -Math.max(player.row - .5, autoRow + 1.5);
-  camZ += (focusZ - camZ) * Math.min(1, dt * 4);
-  camX += (chick.position.x * .45 - camX) * Math.min(1, dt * 3);
-  camera.position.set(camX + 3.2, 10.5, camZ + 7.6);
-  camera.lookAt(camX, 0, camZ - 2.2);
+  if(mp.code){
+    // 같이 달리기: 내 병아리를 항상 화면 한가운데에
+    const k = Math.min(1, dt * 7);
+    camX += (chick.position.x - camX) * k;
+    camZ += (chick.position.z - camZ) * k;
+    camera.position.set(camX + 2.4, 10.5, camZ + 6.6);
+    camera.lookAt(camX, .3, camZ - .2);
+  } else {
+    const focusZ = -Math.max(player.row - .5, autoRow + 1.5);
+    camZ += (focusZ - camZ) * Math.min(1, dt * 4);
+    camX += (chick.position.x * .45 - camX) * Math.min(1, dt * 3);
+    camera.position.set(camX + 3.2, 10.5, camZ + 7.6);
+    camera.lookAt(camX, 0, camZ - 2.2);
+  }
   sun.position.set(camX - 6, 14, camZ + 6); sun.target.position.set(camX, 0, camZ - 2);
   renderer.render(scene, camera);
 }
