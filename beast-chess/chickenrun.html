@@ -41,6 +41,11 @@ button{cursor:pointer;border:none}
 .btn:disabled{opacity:.5}
 .go{background:#5fe08f}.home{background:#fff}.multi{background:#8fd3ff}.gold{background:var(--gold)}
 .big{font-size:clamp(56px,16vw,84px);line-height:1;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--ink)}
+.pickT{font-size:15px;font-weight:bold;margin-top:4px}
+.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 2px}
+.kinds button{background:#fff8d6;border:3px solid #dfe4f2;border-radius:16px;padding:4px 2px 6px;font-size:16px;font-weight:bold;color:var(--ink)}
+.kinds button img{width:100%;max-width:110px;aspect-ratio:1;display:block;margin:0 auto}
+.kinds button.on{border-color:var(--ink);background:#ffe27a;box-shadow:0 4px 0 var(--ink)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
 .stat{background:#fff8d6;border:3px solid var(--ink);border-radius:16px;padding:6px}
 .stat b{display:block;font-size:28px;font-weight:normal}
@@ -104,7 +109,6 @@ button{cursor:pointer;border:none}
 <!-- 처음 화면 -->
 <div class="panel show" id="start">
   <div class="card">
-    <div style="font-size:60px;line-height:1">🐥</div>
     <div class="title">치킨런</div>
     <div class="sub">아기 닭 <b>꼬꼬</b>를 도와 길을 건너요!</div>
     <div class="how">
@@ -114,6 +118,8 @@ button{cursor:pointer;border:none}
       🚗 차와 🚂 기차를 조심하고, 🌊 강은 통나무를 타고 건너요<br>
       🌽 옥수수를 모으고, 너무 오래 서 있으면 안 돼요!
     </div>
+    <div class="pickT">달릴 친구를 골라요</div>
+    <div class="kinds" id="kinds"></div>
     <button class="btn go" id="bStart">▶ 혼자 달리기</button>
     <button class="btn multi" id="bMulti">👥 친구들과 같이 달리기 (2~6명)</button>
     <button class="btn home" id="bHome1">🎮 게임 고르기</button>
@@ -305,31 +311,59 @@ function mesh(geo, mat, sx, sy, sz, x, y, z){
 }
 
 /* ---------- 꼬꼬 (주인공) ---------- */
-function makeChick(colorIdx, ghost){
+const KINDS = [{name:'병아리', emoji:'🐥'}, {name:'수탉', emoji:'🐓'}, {name:'암탉', emoji:'🐔'}];
+function makeChick(colorIdx, ghost, kind){
+  kind = +kind || 0;
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const mat = c => ghost ? new THREE.MeshLambertMaterial({color:c, transparent:true, opacity:.55}) : M(c);
-  const bodyM = mat(CHICK_COLORS[colorIdx || 0]), bellyM = mat(0xfff3c4), beakM = mat(0xff9b2e), combM = mat(0xff4f6a), eyeM = mat(0x2b2340), cheekM = mat(0xff7eb6);
-  body.add(mesh(G.sphere, bodyM, .72, .66, .72, 0, .38, 0));                // 둥근 몸
-  body.add(mesh(G.sphere, bellyM, .5, .42, .36, 0, .32, -.2));              // 배
-  body.add(mesh(G.sphere, bodyM, .24, .14, .4, -.36, .4, .04));             // 날개
-  body.add(mesh(G.sphere, bodyM, .24, .14, .4, .36, .4, .04));
-  const beak = mesh(G.cone, beakM, .14, .2, .14, 0, .44, -.38); beak.rotation.x = -Math.PI/2; body.add(beak);
-  body.add(mesh(G.sphere, combM, .14, .14, .14, -.06, .76, -.04));          // 하트 볏
-  body.add(mesh(G.sphere, combM, .14, .14, .14, .06, .76, -.04));
-  body.add(mesh(G.sphere, eyeM, .08, .1, .06, -.16, .52, -.3));
-  body.add(mesh(G.sphere, eyeM, .08, .1, .06, .16, .52, -.3));
+  const bodyM = mat(CHICK_COLORS[colorIdx || 0]), bellyM = mat(0xfff3c4), beakM = mat(0xff9b2e), combM = mat(kind ? 0xe8283c : 0xff4f6a),
+        eyeM = mat(0x2b2340), cheekM = mat(0xff7eb6), legM = mat(kind ? 0xf2a531 : 0xff9b2e);
+  // 몸통 · 네모 머리 크기 (병아리 / 수탉 / 암탉)
+  const S = [{bw:.66, bh:.5, by:.3, hs:.5, hy:.78, leg:.14},
+             {bw:.7, bh:.62, by:.42, hs:.46, hy:1.0, leg:.26},
+             {bw:.78, bh:.58, by:.38, hs:.44, hy:.9, leg:.2}][kind];
+  body.add(mesh(G.box, bodyM, S.bw, S.bh, S.bw + (kind ? .1 : 0), 0, S.by, 0));             // 네모 몸통
+  body.add(mesh(G.box, bellyM, S.bw*.66, S.bh*.66, .06, 0, S.by - .04, -S.bw/2 - (kind ? .05 : 0) - .02)); // 배
+  body.add(mesh(G.box, bodyM, .1, S.bh*.55, S.bw*.6, -S.bw/2 - .04, S.by + .02, .04));           // 날개
+  body.add(mesh(G.box, bodyM, .1, S.bh*.55, S.bw*.6, S.bw/2 + .04, S.by + .02, .04));
+  const hz = -.08, hs = S.hs, front = hz - hs/2;                                             // 네모난 머리
+  body.add(mesh(G.box, bodyM, hs, hs, hs, 0, S.hy, hz));
+  if(kind) body.add(mesh(G.box, bodyM, hs*.6, .3, hs*.6, 0, S.hy - hs/2 - .08, hz + .02));   // 목
+  body.add(mesh(G.box, eyeM, .08, .11, .03, -hs*.26, S.hy + .05, front - .01));             // 네모 눈
+  body.add(mesh(G.box, eyeM, .08, .11, .03, hs*.26, S.hy + .05, front - .01));
   if(!ghost){
-    body.add(mesh(G.sphere, MAT.white, .03, .03, .02, -.14, .55, -.33));
-    body.add(mesh(G.sphere, MAT.white, .03, .03, .02, .18, .55, -.33));
+    body.add(mesh(G.box, MAT.white, .03, .03, .02, -hs*.26 + .02, S.hy + .08, front - .03));
+    body.add(mesh(G.box, MAT.white, .03, .03, .02, hs*.26 + .02, S.hy + .08, front - .03));
   }
-  body.add(mesh(G.sphere, cheekM, .1, .06, .04, -.26, .42, -.26));
-  body.add(mesh(G.sphere, cheekM, .1, .06, .04, .26, .42, -.26));
-  body.add(mesh(G.box, beakM, .08, .14, .06, -.13, .05, 0));                // 다리
-  body.add(mesh(G.box, beakM, .08, .14, .06, .13, .05, 0));
-  body.add(mesh(G.box, beakM, .16, .04, .2, -.13, 0, -.05));
-  body.add(mesh(G.box, beakM, .16, .04, .2, .13, 0, -.05));
+  body.add(mesh(G.box, cheekM, .09, .05, .02, -hs*.36, S.hy - .08, front - .01));           // 볼
+  body.add(mesh(G.box, cheekM, .09, .05, .02, hs*.36, S.hy - .08, front - .01));
+  body.add(mesh(G.box, beakM, .14, .1, .16, 0, S.hy - .05, front - .07));                   // 부리
+  const top = S.hy + hs/2;
+  if(kind===0){                                                                              // 병아리: 작은 하트 볏
+    body.add(mesh(G.box, combM, .11, .12, .12, -.06, top + .06, hz));
+    body.add(mesh(G.box, combM, .11, .12, .12, .06, top + .06, hz));
+  } else if(kind===1){                                                                       // 수탉: 큰 톱니 볏 + 긴 꼬리
+    body.add(mesh(G.box, combM, .1, .2, .14, 0, top + .09, hz - .13));
+    body.add(mesh(G.box, combM, .1, .28, .14, 0, top + .13, hz));
+    body.add(mesh(G.box, combM, .1, .2, .14, 0, top + .09, hz + .13));
+    body.add(mesh(G.box, combM, .1, .2, .1, 0, S.hy - .22, front - .02));                   // 턱 볏
+    const tailC = [0x2b6e6a, 0x1f3d5c, 0xe0532f];
+    [[-.11, .4, 0], [0, .5, 1], [.11, .4, 2]].forEach(([x, hgt, ci], k) => {
+      const t = mesh(G.box, mat(tailC[ci]), .1, hgt, .12, x, S.by + .4, S.bw*.5 + .14);
+      t.rotation.x = .3 + (k===1 ? .08 : 0); body.add(t);
+    });
+  } else {                                                                                   // 암탉: 작은 볏 + 짧은 꼬리
+    body.add(mesh(G.box, combM, .1, .14, .12, 0, top + .06, hz - .06));
+    body.add(mesh(G.box, combM, .1, .1, .1, 0, top + .04, hz + .07));
+    body.add(mesh(G.box, combM, .08, .12, .08, 0, S.hy - .2, front - .02));
+    const t = mesh(G.box, bodyM, .34, .3, .16, 0, S.by + .2, S.bw*.5 + .04); t.rotation.x = .5; body.add(t);
+  }
+  [-1, 1].forEach(s => {                                                                     // 다리
+    body.add(mesh(G.box, legM, .08, S.leg, .06, s*.13, S.leg/2 - .02, 0));
+    body.add(mesh(G.box, legM, .16, .04, .2, s*.13, 0, -.05));
+  });
   if(ghost) g.traverse(o => { o.castShadow = false; });
-  g.userData.body = body;
+  g.userData.body = body; g.userData.kind = kind;
   return g;
 }
 function nameSprite(text, cssColor){
@@ -561,7 +595,8 @@ function trainState(r, T){
 }
 
 /* ---------- 게임 상태 ---------- */
-let chick = makeChick(0); scene.add(chick);
+let myKind = Math.min(2, Math.max(0, +(store.get('cr_kind') || 0) || 0));
+let chick = makeChick(0, false, myKind); scene.add(chick);
 const player = {row:0, x:0, hop:null, dead:false, log:null, maxRow:0, startX:0};
 let corn = +(store.get('cr_corn') || 0), best = +(store.get('cr_best') || 0), runCorn = 0;
 let playing = false, autoRow = -3, camX = 0, camZ = 0, started = false, particles = [], deadWhy = '';
@@ -572,11 +607,11 @@ function raceTime(){
   if(mp.code && mp.startAt) return (Date.now() + mp.offset - mp.startAt) / 1000;
   return (performance.now() - soloT0) / 1000;
 }
-function resetGame(seed, colorIdx, startX){
+function resetGame(seed, colorIdx, startX, kind){
   SEED = seed || 1;
   for(const [, r] of rows) scene.remove(r.group);
   rows.clear(); particles.forEach(p => scene.remove(p.m)); particles = [];
-  scene.remove(chick); chick = makeChick(colorIdx || 0); scene.add(chick);
+  scene.remove(chick); chick = makeChick(colorIdx || 0, false, kind == null ? myKind : kind); scene.add(chick);
   Object.assign(player, {row:0, x:startX || 0, hop:null, dead:false, log:null, maxRow:0, startX:startX || 0});
   autoRow = -3; runCorn = 0; started = false; deadWhy = ''; lastCount = 99;
   chick.position.set(player.x, 0, 0); chick.rotation.set(0, 0, 0);          // 처음부터 앞을 봐요
@@ -688,11 +723,11 @@ $('codeIn').addEventListener('input', e => { e.target.value = e.target.value.rep
 $('bJoin').onclick = () => joinRoom($('codeIn').value);
 $('bCreate').onclick = () => {
   $('lobbyMsg').textContent = '';
-  net.call('crCreate', {pid:mp.pid, name:getNick()}).then(d => enterRoom(d.room)).catch(e => { $('lobbyMsg').textContent = '⚠️ ' + e.message; });
+  net.call('crCreate', {pid:mp.pid, name:getNick(), k:myKind}).then(d => enterRoom(d.room)).catch(e => { $('lobbyMsg').textContent = '⚠️ ' + e.message; });
 };
 function joinRoom(code){
   if(!/^\d{4}$/.test(String(code))){ $('lobbyMsg').textContent = '방 번호 4자리를 입력해 주세요!'; return; }
-  net.call('crJoin', {code:String(code), pid:mp.pid, name:getNick()}).then(d => enterRoom(d.room)).catch(e => { $('lobbyMsg').textContent = '⚠️ ' + e.message; });
+  net.call('crJoin', {code:String(code), pid:mp.pid, name:getNick(), k:myKind}).then(d => enterRoom(d.room)).catch(e => { $('lobbyMsg').textContent = '⚠️ ' + e.message; });
 }
 $('bLobbyBack').onclick = () => { clearTimeout(mp.lobbyTimer); hide('lobby'); show('start'); };
 function enterRoom(room){
@@ -740,7 +775,7 @@ function handleRoom(room){
   if(room.status==='lobby' || !room.round){
     // 대기실
     $('roomCode').textContent = room.code;
-    $('roomPlayers').innerHTML = room.players.map(p => `<div class="item"><span class="dot" style="background:${CHICK_CSS[p.c]}"></span>
+    $('roomPlayers').innerHTML = room.players.map(p => `<div class="item"><span class="dot" style="background:${CHICK_CSS[p.c]}"></span><span>${(KINDS[+p.k||0]||KINDS[0]).emoji}</span>
       <span class="n">${esc(p.name)}${p.pid===room.host ? ' 👑' : ''}${p.pid===mp.pid ? ' (나)' : ''}</span></div>`).join('');
     const host = room.host===mp.pid;
     $('bGo').hidden = !host; $('bGo').disabled = room.players.length < 2;
@@ -754,7 +789,7 @@ function handleRoom(room){
     ['room','results','spect','over','start','lobby'].forEach(hide);
     ghosts.forEach(g => scene.remove(g.mesh)); ghosts.clear();
     const startXs = [0, -2, 2, -4, 4, -1];
-    resetGame(room.seed, me.c, startXs[me.c] || 0);
+    resetGame(room.seed, me.c, startXs[me.c] || 0, me.k);
     playing = true;
     $('rank').classList.add('show');
   }
@@ -763,7 +798,7 @@ function handleRoom(room){
     if(p.pid===mp.pid) return;
     let g = ghosts.get(p.pid);
     if(!g){
-      const m = makeChick(p.c, true); m.add(nameSprite(p.name, CHICK_CSS[p.c])); m.rotation.y = 0; scene.add(m);
+      const m = makeChick(p.c, true, p.k); const ns = nameSprite(p.name, CHICK_CSS[p.c]); if(+p.k===1) ns.position.y = 1.65; m.add(ns); m.rotation.y = 0; scene.add(m);
       g = {mesh:m, row:0, x:[0, -2, 2, -4, 4, -1][p.c] || 0}; ghosts.set(p.pid, g);
       m.position.set(g.x, 0, 0);
     }
@@ -977,6 +1012,35 @@ function startSolo(){
   ['start','over'].forEach(hide);
   playing = true; toast('출발! 🐥');
 }
+
+/* ---------- 🐥🐓🐔 캐릭터 고르기 (그림은 3D 모델을 찍어서 만들어요) ---------- */
+function kindPictures(){
+  const out = [];
+  try{
+    const cv = document.createElement('canvas'); cv.width = cv.height = 200;
+    const r = new THREE.WebGLRenderer({canvas:cv, antialias:true, alpha:true, preserveDrawingBuffer:true});
+    const sc = new THREE.Scene(); sc.add(new THREE.HemisphereLight(0xffffff, 0x8a7f9e, 1.0));
+    const dl = new THREE.DirectionalLight(0xffffff, .7); dl.position.set(3, 5, -4); sc.add(dl);
+    const cam = new THREE.PerspectiveCamera(32, 1, .1, 50);
+    KINDS.forEach((k, i) => {
+      const m = makeChick([0, 1, 4][i], false, i); m.rotation.y = .6; sc.add(m);
+      const hgt = i===1 ? 1.4 : 1.15; cam.position.set(0, hgt*.75 + .5, -3.1); cam.lookAt(0, hgt*.48, 0);
+      r.render(sc, cam); out.push(cv.toDataURL()); sc.remove(m);
+    });
+    r.dispose();
+  }catch(e){}
+  return out;
+}
+function drawKinds(){
+  const pics = kindPictures();
+  $('kinds').innerHTML = KINDS.map((k, i) => `<button data-k="${i}" class="${i===myKind ? 'on' : ''}">${pics[i] ? `<img src="${pics[i]}" alt="">` : `<div style="font-size:46px">${k.emoji}</div>`}${k.name}</button>`).join('');
+  $('kinds').querySelectorAll('button').forEach(b => b.onclick = () => {
+    myKind = +b.dataset.k; store.set('cr_kind', myKind);
+    $('kinds').querySelectorAll('button').forEach(x => x.classList.toggle('on', x===b));
+    if(!playing && !mp.code){ scene.remove(chick); chick = makeChick(0, false, myKind); chick.position.set(player.x, 0, 0); scene.add(chick); }
+  });
+}
+drawKinds();
 $('bStart').onclick = startSolo;
 $('bAgain').onclick = startSolo;
 $('bMulti').onclick = openLobby;

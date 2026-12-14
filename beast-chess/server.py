@@ -548,6 +548,14 @@ def lan_ip():
         s.close()
 
 # ---------------------------------------------------------------- 🐥 치킨런 여럿이 달리기
+def cr_kind(k):
+    try:
+        k = int(k or 0)
+    except (TypeError, ValueError):
+        k = 0
+    return k if 0 <= k <= 2 else 0
+
+
 def cr_view(r):
     now = time.time() * 1000
     out = {k: r[k] for k in ('code', 'host', 'status', 'seed', 'startAt', 'round')}
@@ -555,7 +563,7 @@ def cr_view(r):
     out['players'] = []
     for pl in r['players']:
         st = CR_STATE.get((r['code'], pl['pid']), {})
-        out['players'].append({'pid': pl['pid'], 'name': pl['name'], 'c': pl['c'], 'row': st.get('row', 0),
+        out['players'].append({'pid': pl['pid'], 'name': pl['name'], 'c': pl['c'], 'k': pl.get('k', 0), 'row': st.get('row', 0),
                                'x': st.get('x', 0), 'dead': bool(st.get('dead')), 'score': st.get('score', 0),
                                'round': st.get('round', 0), 'age': now - st['t'] if 't' in st else 999999})
     return out
@@ -574,7 +582,7 @@ def chicken_race(a, p):
             if code not in CR_ROOMS:
                 break
         r = {'code': code, 'host': pid, 'status': 'lobby', 'seed': 0, 'startAt': 0, 'round': 0, 't': time.time(),
-             'players': [{'pid': pid, 'name': clean_name(p.get('name')), 'c': 0}]}
+             'players': [{'pid': pid, 'name': clean_name(p.get('name')), 'c': 0, 'k': cr_kind(p.get('k'))}]}
         CR_ROOMS[code] = r
         return {'room': cr_view(r)}
     if a in ('crJoin', 'crStart', 'crState', 'crLeave'):
@@ -592,8 +600,12 @@ def chicken_race(a, p):
                     raise ApiError('방이 꽉 찼어요 (최대 %d명)' % CR_MAX)
                 used = {x['c'] for x in r['players']}
                 c = next(i for i in range(CR_MAX) if i not in used)
-                r['players'].append({'pid': pid, 'name': clean_name(p.get('name')), 'c': c})
+                r['players'].append({'pid': pid, 'name': clean_name(p.get('name')), 'c': c, 'k': cr_kind(p.get('k'))})
                 r['t'] = time.time()
+            elif r['status'] == 'lobby':
+                for x in r['players']:
+                    if x['pid'] == pid:
+                        x['k'] = cr_kind(p.get('k'))
             return {'room': cr_view(r)}
         if a == 'crStart':
             if r['host'] != pid:

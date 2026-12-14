@@ -249,6 +249,7 @@ function handle_(a, p) {
 var CR_MAX_ = 6;
 function crRoom_(code) { var s = cache_().get('cr_' + code); return s ? JSON.parse(s) : null; }
 function crPut_(r) { r.ver = (r.ver || 0) + 1; r.t = Date.now(); cache_().put('cr_' + r.code, JSON.stringify(r), TTL_); }
+function crKind_(k) { k = Math.floor(+k || 0); return k >= 0 && k <= 2 ? k : 0; }
 function crView_(r) {
   var keys = r.players.map(function (pl) { return 'crp_' + r.code + '_' + pl.pid; });
   var got = keys.length ? cache_().getAll(keys) : {};
@@ -256,7 +257,7 @@ function crView_(r) {
   return { code: r.code, host: r.host, status: r.status, seed: r.seed, startAt: r.startAt, round: r.round, now: now,
     players: r.players.map(function (pl) {
       var s = got['crp_' + r.code + '_' + pl.pid], st = s ? JSON.parse(s) : {};
-      return { pid: pl.pid, name: pl.name, c: pl.c, row: st.row || 0, x: st.x || 0, dead: !!st.dead, score: st.score || 0,
+      return { pid: pl.pid, name: pl.name, c: pl.c, k: pl.k || 0, row: st.row || 0, x: st.x || 0, dead: !!st.dead, score: st.score || 0,
                round: st.round || 0, age: st.t ? now - st.t : 999999 };
     }) };
 }
@@ -279,7 +280,7 @@ function cr_(a, p) {
         var code;
         do { code = String(1000 + Math.floor(Math.random() * 9000)); } while (crRoom_(code));
         var r = { code: code, host: String(p.pid), status: 'lobby', seed: 0, startAt: 0, round: 0,
-                  players: [{ pid: String(p.pid), name: cleanName_(p.name), c: 0 }] };
+                  players: [{ pid: String(p.pid), name: cleanName_(p.name), c: 0, k: crKind_(p.k) }] };
         crPut_(r);
         var codes = JSON.parse(cache_().get('cr_rooms') || '[]');
         var alive = codes.length ? cache_().getAll(codes.map(function (c) { return 'cr_' + c; })) : {};
@@ -298,8 +299,10 @@ function cr_(a, p) {
           if (r.players.length >= CR_MAX_) throw new Error('방이 꽉 찼어요 (최대 ' + CR_MAX_ + '명)');
           var used = r.players.map(function (x) { return x.c; }), c = 0;
           while (used.indexOf(c) >= 0) c++;
-          r.players.push({ pid: String(p.pid), name: cleanName_(p.name), c: c });
+          r.players.push({ pid: String(p.pid), name: cleanName_(p.name), c: c, k: crKind_(p.k) });
           crPut_(r);
+        } else if (r.status === 'lobby' && me.k !== crKind_(p.k)) {
+          me.k = crKind_(p.k); crPut_(r);
         }
         return { room: crView_(r) };
       });
