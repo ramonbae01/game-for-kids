@@ -335,6 +335,43 @@ function nameSprite(text, cssColor){
   return sp;
 }
 
+
+/* ---------- 강물 흐르는 무늬 (물결·거품) ---------- */
+function waterCanvas(kind){
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
+  const c = cv.getContext('2d'), rnd = mulberry32(kind==='wave' ? 11 : kind==='deep' ? 23 : 37);
+  c.lineCap = 'round';
+  if(kind==='foam'){
+    for(let k=0; k<26; k++){
+      const x = rnd()*256, y = 18 + rnd()*28, r = 4 + rnd()*9;
+      c.fillStyle = `rgba(255,255,255,${.55 + rnd()*.4})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+      if(x < r) { c.beginPath(); c.arc(x + 256, y, r, 0, 7); c.fill(); }
+      if(x > 256 - r){ c.beginPath(); c.arc(x - 256, y, r, 0, 7); c.fill(); }
+    }
+  } else {
+    const n = kind==='wave' ? 14 : 9;
+    for(let k=0; k<n; k++){
+      const y = 6 + rnd()*52, x = rnd()*256, w = 24 + rnd()*60, a = kind==='wave' ? .45 + rnd()*.4 : .18 + rnd()*.18;
+      c.strokeStyle = kind==='wave' ? `rgba(255,255,255,${a})` : `rgba(20,90,160,${a})`;
+      c.lineWidth = kind==='wave' ? 2.5 + rnd()*2.5 : 5 + rnd()*5;
+      for(const ox of [0, -256, 256]){
+        c.beginPath(); c.moveTo(x + ox, y);
+        c.quadraticCurveTo(x + ox + w/2, y - 4 - rnd()*3, x + ox + w, y); c.stroke();
+      }
+    }
+  }
+  return cv;
+}
+const WATER_CV = {wave:waterCanvas('wave'), deep:waterCanvas('deep'), foam:waterCanvas('foam')};
+function waterLayer(kind, w, h, y, z, repeatX){
+  const tex = new THREE.CanvasTexture(WATER_CV[kind]);
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.repeat.set(repeatX, 1);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({map:tex, transparent:true, depthWrite:false}));
+  m.rotation.x = -Math.PI/2; m.position.set(0, y, z); m.renderOrder = 1;
+  return {m, tex};
+}
+
 /* ---------- 줄(레인) 만들기: 같은 씨앗이면 누구나 똑같은 맵 ---------- */
 const HALF = 4, WIDE = 13;
 const rows = new Map();
@@ -446,6 +483,20 @@ function makeRow(i){
         const lg = makeLog(len); lg.position.x = x; row.group.add(lg); row.objs.push({m:lg, len, x0:x, log:true});
       }
     }
+    // 흐르는 물결: 통나무와 같은 방향·속도로 (연잎 강은 천천히)
+    const flowDir = row.sub==='lily' ? (i % 2 ? 1 : -1) : row.dir, flowSpd = row.sub==='lily' ? .5 : row.speed;
+    const deep = waterLayer('deep', WIDE*2, .98, -.145, 0, WIDE*2/5);
+    const wave = waterLayer('wave', WIDE*2, .98, -.14, 0, WIDE*2/4);
+    row.group.add(deep.m); row.group.add(wave.m);
+    row.flow = [{tex:deep.tex, spd:flowSpd*.55/5}, {tex:wave.tex, spd:flowSpd/4}];
+    row.flowDir = flowDir;
+    // 강가의 하얀 물거품 (앞뒤가 땅이면)
+    row.foam = [];
+    [[-.45, rows.get(i+1)], [.45, rows.get(i-1)]].forEach(([fz, nb]) => {
+      if(fz > 0 && nb && nb.type==='river') return;
+      const f = waterLayer('foam', WIDE*2, .14, -.13, fz, WIDE*2/3);
+      row.group.add(f.m); row.foam.push({tex:f.tex, spd:flowSpd*.7/3, ph:fz});
+    });
   } else if(type==='rail'){
     row.group.add(mesh(G.box, MAT.gravel, WIDE*2, .3, 1, 0, -.15, 0));
     for(let x = -WIDE; x <= WIDE; x += .8) row.group.add(mesh(G.box, MAT.sleeper, .22, .06, .9, x, .03, 0));
@@ -744,6 +795,17 @@ function frame(now){
   for(const [, r] of rows){
     if(r.type==='road' || (r.type==='river' && r.sub!=='lily')){
       for(const o of r.objs) o.m.position.x = wrapX(o.x0, r.dir, r.speed, o.len, Tm);
+    }
+    if(r.type==='river'){
+      // 물결이 흘러가요
+      for(const f of r.flow) f.tex.offset.x -= r.flowDir * f.spd * dt;
+      for(const f of r.foam){ f.tex.offset.x -= r.flowDir * f.spd * dt; f.tex.offset.y = Math.sin(blink * 2.2 + f.ph * 7) * .06; }
+      // 통나무·연잎이 둥실둥실
+      for(const o of r.objs){
+        const bob = Math.sin(blink * 2.4 + o.x0 * 1.3 + r.i) * .035;
+        o.m.position.y = (o.lily ? -.08 : 0) + bob;
+        if(o.log) o.m.rotation.x = Math.sin(blink * 1.8 + o.x0) * .05;
+      }
     } else if(r.type==='rail'){
       const st = trainState(r, T);
       if(st.s==='pass'){
