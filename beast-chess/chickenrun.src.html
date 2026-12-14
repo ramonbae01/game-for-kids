@@ -88,7 +88,9 @@ button{cursor:pointer;border:none}
     <div class="score" id="score">0</div>
   </div>
   <div class="right">
+    <div class="pill" id="lvl">⭐ 레벨 1</div>
     <div class="pill" id="corn">🌽 0</div>
+    <div class="pill" id="items" hidden></div>
     <div class="pill" id="best">🏆 0</div>
     <div class="rank" id="rank"></div>
     <button class="ibtn" id="bSound" aria-label="소리">🔊</button>
@@ -108,7 +110,9 @@ button{cursor:pointer;border:none}
       👈👉 손가락을 <b>옆으로 슬라이드</b>하면 옆으로 콩!<br>
       👇 아래로 슬라이드하면 뒤로<br>
       🚗 차와 🚂 기차를 조심하고, 🌊 강은 통나무를 타고 건너요<br>
-      🌽 옥수수를 모으고, 너무 오래 서 있으면 안 돼요!
+      🌽 옥수수를 모으고, 너무 오래 서 있으면 안 돼요!<br>
+      🛟 튜브는 물에 한 번, 🎈 풍선은 차에 한 번 지켜줘요<br>
+      ⭐ 15칸마다 레벨이 올라 점점 어려워져요
     </div>
     <div class="pickT">달릴 친구를 골라요</div>
     <div class="kinds" id="kinds"></div>
@@ -246,6 +250,8 @@ const SFX = {
   horn(){ tone(330, .35, 'sawtooth', 0, .06); tone(415, .35, 'sawtooth', 0, .05); },
   wind(){ tone(300, .7, 'sine', 0, .08, 1200); },
   beep(){ tone(660, .15, 'square', 0, .08); },
+  item(){ [784, 988, 1319].forEach((f, i) => tone(f, .1, 'triangle', i*.06, .08)); },
+  pop(){ tone(900, .06, 'square', 0, .1, 200); tone(1400, .12, 'triangle', .04, .07, 2200); },
   go(){ tone(1046, .35, 'square', 0, .09); },
   best(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, .18, 'triangle', i*.1, .09)); }
 };
@@ -428,6 +434,21 @@ function makeCorn(){
   const l2 = mesh(G.sphere, MAT.husk, .12, .34, .06, .1, .38, 0); l2.rotation.z = -.5; g.add(l2);
   return g;
 }
+function makeTube(){
+  const g = new THREE.Group(), tor = new THREE.TorusGeometry(.3, .12, 8, 18);
+  const ring = new THREE.Mesh(tor, M(0xff5a4f)); ring.castShadow = true; g.add(ring);
+  for(let k=0; k<4; k++){ const a = k*Math.PI/2 + Math.PI/4; g.add(mesh(G.box, MAT.white, .14, .26, .26, Math.cos(a)*.3, Math.sin(a)*.3, 0)).rotation.z = a; }
+  g.position.y = .45; g.userData.spin = true;
+  const w = new THREE.Group(); w.add(g); return w;
+}
+function makeBalloon(color){
+  const g = new THREE.Group();
+  g.add(mesh(G.sphere, M(color), .42, .5, .42, 0, .95, 0));
+  g.add(mesh(G.cone, M(color), .1, .1, .1, 0, .67, 0));
+  g.add(mesh(G.box, M(0xffffff), .03, .5, .03, 0, .4, 0));
+  g.add(mesh(G.sphere, MAT.white, .1, .14, .06, -.1, 1.04, -.18));
+  return g;
+}
 function makeCar(len, color){
   const g = new THREE.Group(), c = M(color);
   g.add(mesh(G.box, c, len, .42, .8, 0, .36, 0));
@@ -463,13 +484,20 @@ function makeTrain(len){
   }
   return g;
 }
+const LEVEL_ROWS = 15;                                        // 15칸마다 레벨 업!
+function levelOf(row){ return 1 + Math.floor(Math.max(0, row) / LEVEL_ROWS); }
+function diffOf(i){ return Math.min(1, (levelOf(i) - 1) / 8); }   // 0(아주 쉬움) ~ 1(레벨 9부터 가장 어려움)
 function chooseType(i){
   if(i < 4) return 'grass';
   const prev = rows.get(i-1), prev2 = rows.get(i-2);
   const lastT = prev ? prev.type : 'grass';
   const run = prev && prev2 && prev2.type===lastT ? 2 : 1;
   const r = R();
-  let t = r < .32 ? 'road' : r < .55 ? 'grass' : r < .78 ? 'river' : 'rail';
+  const d = diffOf(i), L = levelOf(i);
+  const pRoad = .2 + .12*d, pGrass = pRoad + .5 - .27*d, pRiver = pGrass + .2 + .03*d;
+  let t = r < pRoad ? 'road' : r < pGrass ? 'grass' : r < pRiver ? 'river' : 'rail';
+  if(t==='rail' && L < 2) t = 'grass';                     // 레벨 1에는 기차가 없어요
+  if(t==='river' && i < 8) t = 'grass';
   if(t===lastT && (run >= 2 || t==='rail')) t = 'grass';
   if(t==='river' && lastT==='river' && prev.sub==='lily') t = 'grass';
   return t;
@@ -477,15 +505,15 @@ function chooseType(i){
 function makeRow(i){
   R = mulberry32((SEED * 1000003 + i * 7919) | 0); R(); R();
   const type = chooseType(i), z = -i;
-  const row = {i, type, z, group:new THREE.Group(), objs:[], blocked:new Set(), corn:new Map(), dir:1, speed:0};
+  const row = {i, type, z, group:new THREE.Group(), objs:[], blocked:new Set(), corn:new Map(), items:new Map(), dir:1, speed:0};
   row.group.position.z = z;
-  const lvl = Math.min(1, Math.max(0, i) / 120);            // 멀리 갈수록 어려워져요 (줄 번호 기준이라 모두 같아요)
+  const lvl = diffOf(i);                                   // 레벨이 오를수록 어려워져요 (줄 번호 기준이라 모두 같아요)
   if(type==='grass'){
     row.group.add(mesh(G.box, i % 2 ? MAT.grassA : MAT.grassB, WIDE*2, .3, 1, 0, -.15, 0));
     for(let x = -WIDE; x <= WIDE; x++){
       const inside = Math.abs(x) <= HALF, r1 = R();
       if(!inside){ if(r1 < .6){ const t = R() < .8 ? makeTree() : makeRock(); t.position.x = x; row.group.add(t); } continue; }
-      if(i >= 4 && r1 < .16 + lvl*.1 && row.blocked.size < 4){
+      if(i >= 4 && r1 < .1 + lvl*.14 && row.blocked.size < 4){
         const t = R() < .75 ? makeTree() : makeRock(); t.position.x = x; row.group.add(t); row.blocked.add(x);
       } else if(r1 > .95){
         row.group.add(mesh(G.sphere, MAT.flower, .14, .1, .14, x + rand(-.3, .3), .05, rand(-.3, .3)));
@@ -496,8 +524,8 @@ function makeRow(i){
     row.group.add(mesh(G.box, MAT.road, WIDE*2, .3, 1, 0, -.15, 0));
     for(let x = -WIDE; x <= WIDE; x += 1.6) row.group.add(mesh(G.box, MAT.line, .7, .02, .06, x, .01, .49));
     row.dir = R() < .5 ? -1 : 1;
-    row.speed = rand(1.6, 3.2) + lvl * 2.6;
-    const truck = R() < .35, len = truck ? 2.6 : 1.4, gap = rand(3.2, 5.5) - lvl*1.2 + len;
+    row.speed = rand(1.0, 1.8) + lvl * 3.4;
+    const truck = R() < .2 + lvl*.2, len = truck ? 2.6 : 1.4, gap = rand(5, 7) - lvl*3 + len;
     const color = pick(CAR_COLORS);
     for(let x = -WIDE + rand(0, gap); x < WIDE; x += gap + rand(0, 2)){
       const v = truck ? makeTruck(len, color) : makeCar(len, pick(CAR_COLORS));
@@ -514,8 +542,8 @@ function makeRow(i){
     } else {
       const pr = rows.get(i-1);
       row.dir = pr && pr.type==='river' && pr.sub!=='lily' ? -pr.dir : (R() < .5 ? -1 : 1);
-      row.speed = rand(1.0, 2.0) + lvl * 1.4;
-      const len = Math.round(rand(2, 4 - lvl)), gap = len + rand(1.4, 2.6) + lvl;
+      row.speed = rand(.7, 1.2) + lvl * 1.8;
+      const len = Math.round(rand(3, 4.4 - 2*lvl)), gap = len + rand(.9, 1.6) + lvl*1.6;
       for(let x = -WIDE + rand(0, 2); x < WIDE; x += gap){
         const lg = makeLog(len); lg.position.x = x; row.group.add(lg); row.objs.push({m:lg, len, x0:x, log:true});
       }
@@ -544,12 +572,19 @@ function makeRow(i){
     const light = mesh(G.sphere, MAT.redOff, .26, .26, .2, 0, 1.3, 0); post.add(light);
     row.group.add(post); row.light = light;
     row.dir = R() < .5 ? -1 : 1;
-    row.period = rand(7, 12); row.offset = rand(0, row.period);     // 기차 시간표
+    row.period = rand(12, 16) - lvl*5; row.offset = rand(0, row.period);     // 기차 시간표
+    row.warn = 2.2 - lvl*.9;                                              // 낮은 레벨은 경고가 길어요
     row.train = null; row.state = 'idle';
   }
-  if((type==='grass' || type==='road') && i > 4 && R() < .28){
-    const x = Math.floor(rand(-HALF, HALF+1));
-    if(!row.blocked.has(x)){ const c = makeCorn(); c.position.x = x; row.group.add(c); row.corn.set(x, c); }
+  if((type==='grass' || type==='road') && i > 2){
+    const free = () => { for(let k=0; k<6; k++){ const x = Math.floor(rand(-HALF, HALF+1)); if(!row.blocked.has(x) && !row.corn.has(x) && !row.items.has(x)) return x; } return null; };
+    const nCorn = (R() < .6 ? 1 : 0) + (R() < .3 ? 1 : 0);          // 옥수수가 훨씬 많아요
+    for(let k=0; k<nCorn; k++){ const x = free(); if(x!==null){ const c = makeCorn(); c.position.x = x; row.group.add(c); row.corn.set(x, c); } }
+    const ri = R();
+    if(i > 5 && ri < .26){                                            // 🛟 튜브 · 🎈 풍선
+      const kind = ri < .13 ? 'tube' : 'balloon', x = free();
+      if(x!==null){ const m = kind==='tube' ? makeTube() : makeBalloon(0xff4f6a); m.position.x = x; row.group.add(m); row.items.set(x, {kind, m}); }
+    }
   }
   R = Math.random;
   scene.add(row.group);
@@ -581,15 +616,16 @@ function trainState(r, T){
   const passDur = (WIDE*2 + TRAIN_LEN*2) / TRAIN_SPEED;
   const ph = ((T + r.offset) % r.period + r.period) % r.period;
   if(T < 0) return {s:'idle'};
-  if(ph < TRAIN_WARN) return {s:'warn'};
-  if(ph < TRAIN_WARN + passDur) return {s:'pass', x: -r.dir * (WIDE + TRAIN_LEN) + r.dir * TRAIN_SPEED * (ph - TRAIN_WARN)};
+  const W = r.warn || TRAIN_WARN;
+  if(ph < W) return {s:'warn'};
+  if(ph < W + passDur) return {s:'pass', x: -r.dir * (WIDE + TRAIN_LEN) + r.dir * TRAIN_SPEED * (ph - W)};
   return {s:'idle'};
 }
 
 /* ---------- 게임 상태 ---------- */
 let myKind = Math.min(2, Math.max(0, +(store.get('cr_kind') || 0) || 0));
 let chick = makeChick(0, false, myKind); scene.add(chick);
-const player = {row:0, x:0, hop:null, dead:false, log:null, maxRow:0, startX:0};
+const player = {row:0, x:0, hop:null, dead:false, log:null, maxRow:0, startX:0, level:1, tubes:0, balloons:0, float:false, shield:0};
 let corn = +(store.get('cr_corn') || 0), best = +(store.get('cr_best') || 0), runCorn = 0;
 let playing = false, autoRow = -3, camX = 0, camZ = 0, started = false, particles = [], deadWhy = '';
 let T = 0, soloT0 = 0, lastCount = 99;
@@ -604,12 +640,13 @@ function resetGame(seed, colorIdx, startX, kind){
   for(const [, r] of rows) scene.remove(r.group);
   rows.clear(); particles.forEach(p => scene.remove(p.m)); particles = [];
   scene.remove(chick); chick = makeChick(colorIdx || 0, false, kind == null ? myKind : kind); scene.add(chick);
-  Object.assign(player, {row:0, x:startX || 0, hop:null, dead:false, log:null, maxRow:0, startX:startX || 0});
+  Object.assign(player, {row:0, x:startX || 0, hop:null, dead:false, log:null, maxRow:0, startX:startX || 0, level:1, tubes:0, balloons:0, float:false, shield:0});
+  if(levelFx){ camera.remove(levelFx.g); levelFx = null; }
   autoRow = -3; runCorn = 0; started = false; deadWhy = ''; lastCount = 99;
   chick.position.set(player.x, 0, 0); chick.rotation.set(0, 0, 0);          // 처음부터 앞을 봐요
   for(let i = -6; i < 0; i++) makeRow(i);
   ensureRows();
-  $('score').textContent = '0';
+  $('score').textContent = '0'; updateItems(); $('lvl').textContent = '⭐ 레벨 1';
   camX = mp.code ? (startX || 0) : 0; camZ = 0;      // 같이 달리기는 내 출발 칸부터 가운데에
 }
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); }
@@ -626,7 +663,8 @@ function hop(dx, dz){
   if(tr && tr.type==='grass' && tr.blocked.has(toX)){ SFX.bump(); bumpAnim(dx, dz); return; }
   chick.rotation.y = dx > 0 ? -Math.PI/2 : dx < 0 ? Math.PI/2 : dz > 0 ? 0 : Math.PI;   // 앞=0, 뒤=180°
   player.hop = {fx:fromX, fz:chick.position.z, tx:toX, tz:-toRow, t:0, dur:.14, toRow};
-  player.log = null; started = true;
+  player.log = null;
+  if(!started){ started = true; showLevel(1); }
   SFX.hop();
 }
 function bumpAnim(dx, dz){ const b = chick.userData.body; b.position.set(dx*.12, 0, -dz*.12); setTimeout(() => b.position.set(0, 0, 0), 90); }
@@ -634,7 +672,11 @@ function landed(){
   const h = player.hop; player.hop = null;
   player.row = h.toRow; player.x = h.tx;
   chick.position.set(h.tx, 0, h.tz);
-  if(player.row > player.maxRow){ player.maxRow = player.row; $('score').textContent = player.maxRow; }
+  if(player.row > player.maxRow){
+    player.maxRow = player.row; $('score').textContent = player.maxRow;
+    const L = levelOf(player.maxRow);
+    if(L > player.level){ player.level = L; $('lvl').textContent = '⭐ 레벨 ' + L; showLevel(L); }
+  }
   const r = rows.get(player.row);
   ensureRows();
   if(!r) return;
@@ -643,11 +685,80 @@ function landed(){
     corn++; runCorn++; store.set('cr_corn', corn); $('corn').textContent = '🌽 ' + corn; SFX.corn();
     burst(chick.position, 0xffd23f, 8);
   }
+  if(r.items.has(player.x)){
+    const it = r.items.get(player.x); r.group.remove(it.m); r.items.delete(player.x);
+    if(it.kind==='tube'){ player.tubes = Math.min(3, player.tubes + 1); toast('🛟 튜브 얻음!'); }
+    else { player.balloons = Math.min(3, player.balloons + 1); toast('🎈 풍선 얻음!'); }
+    SFX.item(); burst(chick.position, it.kind==='tube' ? 0xff5a4f : 0xff8fb0, 10); updateItems();
+  }
+  if(r.type!=='river' && player.float) setFloat(false);
   if(r.type==='river'){
     const on = r.objs.find(o => Math.abs(o.m.position.x - player.x) < o.len/2 + (o.lily ? .1 : .05));
+    if(!on && !player.float && player.tubes > 0){            // 🛟 튜브를 타고 이 강을 건너요
+      player.tubes--; setFloat(true); updateItems(); SFX.splash(); burst(chick.position, 0x9fe3ff, 10);
+      toast('🛟 둥둥~');
+    }
+    if(!on && player.float){ chick.position.y = -.12; return; }
     if(!on) return die('water');
     if(on.log){ player.log = on; player.logOff = player.x - on.m.position.x; } else chick.position.x = on.m.position.x;
   }
+}
+
+
+/* ---------- ⭐ 레벨 업: 커다란 3D 블록 숫자 ---------- */
+const VOX = {
+  '0':['111','101','101','101','111'], '1':['010','110','010','010','111'], '2':['111','001','111','100','111'],
+  '3':['111','001','111','001','111'], '4':['101','101','111','001','001'], '5':['111','100','111','001','111'],
+  '6':['111','100','111','101','111'], '7':['111','001','010','010','010'], '8':['111','101','111','101','111'],
+  '9':['111','101','111','001','111'], 'L':['100','100','100','100','111'], 'E':['111','100','111','100','111'],
+  'V':['101','101','101','101','010']
+};
+const LV_COLORS = [0xffd23f, 0x5fe08f, 0x8fd3ff, 0xff9ec8, 0xffb36b, 0xb48cff];
+function voxelText(str, px, color, y){
+  const g = new THREE.Group(), front = M(color), back = M(0x2b2340);
+  const w = str.length * 4 - 1;
+  [...str].forEach((ch, ci) => (VOX[ch] || []).forEach((line, ry) => [...line].forEach((b, rx) => {
+    if(b !== '1') return;
+    const x = (ci*4 + rx - (w - 1)/2) * px, yy = y + (2 - ry) * px;
+    g.add(mesh(G.box, front, px*.96, px*.96, px*.9, x, yy, 0));
+    g.add(mesh(G.box, back, px*1.2, px*1.2, px*.6, x, yy - px*.1, -px*.35));      // 굵은 테두리 + 그림자
+  })));
+  g.userData.w = w * px;
+  return g;
+}
+let levelFx = null;
+function showLevel(L){
+  if(player.dead) return;
+  if(levelFx){ camera.remove(levelFx.g); levelFx = null; }
+  if(!camera.parent) scene.add(camera);
+  const g = new THREE.Group(), color = LV_COLORS[(L - 1) % LV_COLORS.length];
+  const word = voxelText('LEVEL', .32, 0xffffff, 1.9), num = voxelText(String(L), .78, color, -1.1);
+  g.add(word); g.add(num);
+  g.traverse(o => { o.castShadow = false; o.receiveShadow = false; });
+  const dist = 9, visH = 2 * dist * Math.tan(camera.fov * Math.PI / 360), visW = visH * camera.aspect;
+  const s = Math.min(1, visW * .8 / Math.max(word.userData.w, num.userData.w), visH * .6 / 6);
+  g.position.set(0, 1, -dist); g.rotation.x = .12;
+  camera.add(g); levelFx = {g, t:0, s};
+  if(L > 1){ SFX.best(); burst(chick.position, color, 16); }
+  else SFX.go();
+}
+function updateItems(){
+  const el = $('items');
+  el.textContent = (player.tubes ? '🛟' + player.tubes + ' ' : '') + (player.balloons ? '🎈' + player.balloons : '');
+  el.hidden = !player.tubes && !player.balloons;
+  // 풍선을 들고 있으면 머리 위에 둥실
+  if(chick.userData.held){ chick.remove(chick.userData.held); chick.userData.held = null; }
+  if(player.balloons > 0){
+    const b = makeBalloon(0xff4f6a); b.position.set(.25, .55, .1); b.scale.setScalar(.8); chick.add(b); chick.userData.held = b;
+  }
+}
+function setFloat(on){
+  player.float = on;
+  if(chick.userData.ring){ chick.remove(chick.userData.ring); chick.userData.ring = null; }
+  if(on){
+    const ring = makeTube(); ring.children[0].rotation.x = Math.PI/2; ring.children[0].position.y = .25; ring.scale.setScalar(1.5);
+    chick.add(ring); chick.userData.ring = ring;
+  } else chick.position.y = 0;
 }
 
 /* ---------- 끝 ---------- */
@@ -896,6 +1007,7 @@ function frame(now){
       r.light.material = st.s==='idle' ? MAT.redOff : (Math.floor(blink * 8) % 2 ? MAT.red : MAT.redOff);
     }
     for(const [, c] of r.corn) c.rotation.y += dt * 2;
+    for(const [, it] of r.items){ it.m.rotation.y += dt * 1.6; it.m.position.y = Math.sin(blink * 3 + it.m.position.x) * .08; }
   }
   if(playing && !player.dead){
     if(player.hop){
@@ -913,10 +1025,20 @@ function frame(now){
     const r = rows.get(player.hop ? (player.hop.t > .5 ? player.hop.toRow : player.row) : player.row);
     if(r && (r.type==='road' || r.type==='rail') && !player.dead){
       const px = chick.position.x;
-      for(const o of r.objs) if(Math.abs(o.m.position.x - px) < o.len/2 + .3){ die(r.type==='rail' ? 'train' : 'car'); break; }
+      for(const o of r.objs) if(Math.abs(o.m.position.x - px) < o.len/2 + .3){
+        if(player.shield > 0) break;
+        if(r.type==='road' && player.balloons > 0){             // 🎈 풍선이 대신 펑!
+          player.balloons--; player.shield = 1.6; updateItems(); SFX.pop();
+          burst(new THREE.Vector3(px, 1.2, chick.position.z), 0xff4f6a, 18); toast('🎈 펑! 살았다!');
+          break;
+        }
+        die(r.type==='rail' ? 'train' : 'car'); break;
+      }
     }
+    if(player.shield > 0){ player.shield -= dt; chick.visible = player.shield <= 0 || Math.floor(player.shield * 12) % 2 === 0; }
+    if(player.float && !player.hop){ chick.position.y = -.12 + Math.sin(blink * 3) * .05; }
     if(started && T >= 0){
-      autoRow += dt * (.32 + Math.min(.5, player.maxRow * .004));
+      autoRow += dt * (.2 + Math.min(.6, (player.level - 1) * .06));
       if(autoRow < player.row - 4) autoRow = player.row - 4;
       if(player.row < autoRow - 2.2 && !player.hop) die('late');
     }
@@ -925,6 +1047,15 @@ function frame(now){
     const f = chick.userData.fly; chick.position.x += f.vx * dt; chick.position.y += f.vy * dt; f.vy -= 14 * dt;
     if(f.spin) chick.rotation.y += dt * 12; else chick.rotation.z += dt * 8;
     if(chick.position.y < -3){ chick.visible = false; chick.userData.fly = null; }
+  }
+  if(levelFx){
+    const f = levelFx; f.t += dt; const g = f.g;
+    const t = f.t, s = f.s;
+    let k = t < .4 ? (1 + 2.7*Math.pow(t/.4 - 1, 3) + 1.7*Math.pow(t/.4 - 1, 2)) : t < 1.7 ? 1 : Math.max(0, 1 - (t - 1.7) / .35);
+    g.scale.setScalar(s * Math.max(.001, k));
+    g.rotation.y = Math.sin(t * 5) * .25 * Math.max(0, 1 - t/1.5);
+    g.position.y = 1 + (t > 1.7 ? (t - 1.7) * 6 : Math.sin(t * 4) * .08);
+    if(t > 2.1){ camera.remove(g); levelFx = null; }
   }
   if(chick.userData.sink){ chick.position.y -= dt * 1.4; if(chick.position.y < -1.2){ chick.visible = false; chick.userData.sink = false; } }
   // 친구 꼬꼬: 부드럽게 따라가기
