@@ -27,6 +27,12 @@ function doGet(e) {
     return ContentService.createTextOutput(api(String(e.parameter.api), payload))
       .setMimeType(ContentService.MimeType.JSON);
   }
+  if (e && e.parameter && e.parameter.page === 'chickenrun') {
+    return HtmlService.createHtmlOutputFromFile('chickenrun')
+      .setTitle('치킨런')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
   return HtmlService.createHtmlOutputFromFile('index')
     .setTitle('비스트 챌린지 체스')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover')

@@ -483,6 +483,30 @@ input{font-family:inherit;color:var(--ink)}
 .fighter.won .fbox{animation:hop .7s ease-in-out infinite}
 .fighter .crown{position:absolute;left:50%;top:-22%;z-index:5;font-size:calc(var(--fs)*.36);transform:translateX(-50%);animation:flagIn .5s cubic-bezier(.2,1.8,.4,1) both}
 
+/* 🎮 게임 고르기 */
+.launcher{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,3vh,24px);
+  padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
+  background:radial-gradient(circle at 20% 15%, rgba(255,255,255,.35) 0 60px, transparent 61px),
+             radial-gradient(circle at 85% 80%, rgba(255,255,255,.25) 0 90px, transparent 91px),
+             linear-gradient(160deg,#5cb8ff 0%,#9b8cff 50%,#ff8cc6 100%)}
+.launcher.show{display:flex}
+.launcher h1{margin:0;font-family:'Black Han Sans',sans-serif;font-weight:normal;font-size:clamp(34px,10vw,56px);color:#fff;
+  -webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink)}
+.launcher .games{display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:clamp(12px,3vw,24px);width:100%;max-width:640px}
+.gcard{background:#fff;border:4px solid var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--ink);padding:clamp(12px,3vw,20px) 8px;
+  display:flex;flex-direction:column;align-items:center;gap:6px;animation:cardIn .5s cubic-bezier(.2,1.5,.4,1) both}
+.gcard:nth-child(2){animation-delay:.1s}
+.gcard:active{transform:translateY(5px);box-shadow:0 3px 0 var(--ink)}
+.gcard .gi{width:clamp(96px,30vw,170px);height:clamp(96px,30vw,170px);border-radius:26px;display:grid;place-items:center;border:3px solid var(--ink)}
+.gcard .gi svg{width:88%;height:88%}
+.gcard.chess .gi{background:linear-gradient(135deg,#9cc8ff,#ffb8d8)}
+.gcard.chicken .gi{background:linear-gradient(160deg,#9fe3ff 0 55%,#9be36a 55%);font-size:clamp(64px,20vw,110px);line-height:1}
+.gcard .gn{font-family:'Black Han Sans',sans-serif;font-size:clamp(22px,6vw,32px)}
+.gcard small{font-size:clamp(13px,3.6vw,16px);opacity:.75}
+.to-launch{position:absolute;left:10px;top:10px;z-index:2;background:#fff;border:3px solid var(--ink);border-radius:12px;
+  box-shadow:0 3px 0 var(--ink);font-size:14px;padding:4px 8px}
+.menu-card{position:relative}
+
 /* 메뉴 시트 */
 .sheet-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 12px}
 .sheet-grid .btn{font-size:18px;padding:14px 6px}
@@ -521,9 +545,19 @@ input{font-family:inherit;color:var(--ink)}
   <div class="bar w" id="pBot"></div>
 </div>
 
+<!-- 🎮 게임 고르기 (앱을 켜면 처음 나오는 화면) -->
+<div class="launcher" id="launcher">
+  <h1>🎮 게임 고르기</h1>
+  <div class="games">
+    <button class="gcard chess" id="gChess"><div class="gi" id="gChessIcon"></div><div class="gn">체스</div><small>캐릭터 체스 대결</small></button>
+    <button class="gcard chicken" id="gChicken"><div class="gi">🐥</div><div class="gn">치킨런</div><small>꼬꼬의 길 건너기</small></button>
+  </div>
+</div>
+
 <!-- 시작 메뉴 (한 화면에 다 들어오게) -->
 <div class="overlay show" id="menu">
   <div class="card menu-card" id="menuCard">
+    <button class="to-launch" id="toLaunch">◀ 게임 고르기</button>
     <div class="menu-top">
       <div class="menu-hero" id="menuHero"></div>
       <div class="menu-title"><span class="bb">BEAST</span> <span class="pp">챌린지</span> 체스</div>
@@ -2553,9 +2587,10 @@ window.__androidBack = function(){
   if(on('sheet')){ hide('sheet'); return true; }
   if(on('lobby')){ $('lBack').onclick(); return true; }
   if(on('wait')){ leaveOnline(); return true; }
+  if(on('launcher')) return false;
   if(on('menu')){
     if($('levels').classList.contains('show')){ showLevels(false); return true; }
-    return false;
+    showLauncher(); return true;
   }
   if(on('result')){ $('resHome').onclick(); return true; }
   openSheet(); return true;
@@ -3150,8 +3185,26 @@ addEventListener('resize', () => setTimeout(layoutFighters, 120));
 /* 처음 화면 */
 resetLocal(); render();
 /* 새로고침했을 때 하던 온라인 게임으로 돌아가기 */
+
+/* =========================================================
+   🎮 게임 고르기 화면
+   ========================================================= */
+const WEB_EXEC_URL = 'https://script.google.com/macros/s/AKfycbwZYsD10I_IJh5dQYUS5BCk3VQKHqPp4SZTu-MEwtZ8c9dOeJ8_4Dl2i6qS1LI3xjpBKQ/exec';
+function showLauncher(){ $('gChessIcon').innerHTML = pieceSVG('K', 'w'); show('launcher'); }
+function openChickenRun(){
+  if(net.kind==='gas'){
+    // Apps Script 웹앱: 맨 위 창을 치킨런 페이지로
+    const a = document.createElement('a'); a.href = WEB_EXEC_URL + '?page=chickenrun'; a.target = '_top';
+    document.body.appendChild(a); a.click();
+  } else location.href = 'chickenrun.html';
+}
+$('gChess').onclick = () => { SFX.pick(); hide('launcher'); };
+$('gChicken').onclick = () => { SFX.pick(); openChickenRun(); };
+$('toLaunch').onclick = () => { showLevels(false); showLauncher(); };
+
 const savedRoom = store.get('bc_room', true);
 if(savedRoom && net.ok){ online.code = savedRoom; poll(); }
+else showLauncher();      // 앱을 켜면 게임 고르기부터
 </script>
 </body>
 </html>

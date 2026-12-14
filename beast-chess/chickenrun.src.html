@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>치킨런 - 꼬꼬의 대모험</title>
+<style>
+:root{--ink:#2b2340;--gold:#ffd23f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#9fe3ff;touch-action:none;user-select:none;-webkit-user-select:none;
+  font-family:'Jua','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:var(--ink)}
+canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
+button{font-family:inherit;color:inherit;cursor:pointer;border:none}
+.hud{position:fixed;left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:space-between;padding:max(10px,env(safe-area-inset-top)) 12px 0;pointer-events:none;z-index:5}
+.score{font-size:clamp(40px,12vw,64px);line-height:1;color:#fff;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)}
+.hud .right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.pill{background:#fff;border:3px solid var(--ink);border-radius:999px;padding:2px 12px;font-size:18px;box-shadow:0 3px 0 var(--ink)}
+.ibtn{pointer-events:auto;width:46px;height:46px;border-radius:14px;background:#fff;border:3px solid var(--ink);box-shadow:0 3px 0 var(--ink);font-size:22px}
+.pad{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;display:grid;
+  grid-template-columns:64px 64px 64px;grid-template-rows:56px 56px;gap:8px;opacity:.85}
+.pad button{border-radius:18px;background:rgba(255,255,255,.85);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);font-size:26px}
+.pad button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.pad .up{grid-column:2;grid-row:1}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}
+.panel{position:fixed;inset:0;z-index:10;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(43,35,64,.35)}
+.panel.show{display:flex}
+.card{background:#fff;border:4px solid var(--ink);border-radius:26px;box-shadow:0 8px 0 var(--ink);padding:20px;max-width:420px;width:100%;text-align:center;
+  animation:pop .45s cubic-bezier(.2,1.5,.4,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.title{font-size:clamp(40px,12vw,60px);line-height:1.05;color:#ffb300;-webkit-text-stroke:3px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink);margin:4px 0}
+.sub{font-size:17px;margin:6px 0 12px}
+.how{font-size:15px;text-align:left;background:#f5f8ff;border:2px solid #dfe4f2;border-radius:14px;padding:8px 12px;line-height:1.6;margin:8px 0 12px}
+.btn{font-size:22px;padding:14px 10px;border-radius:18px;border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);width:100%;margin-top:10px}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.go{background:#5fe08f}.home{background:#fff}
+.big{font-size:clamp(56px,16vw,84px);line-height:1;color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--ink)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.stat{background:#fff8d6;border:3px solid var(--ink);border-radius:16px;padding:6px}
+.stat b{display:block;font-size:28px;font-weight:normal}
+.why{font-size:20px;margin:4px 0 8px}
+.newbest{color:#e0443a;font-size:20px;animation:pop .6s cubic-bezier(.2,1.8,.4,1)}
+.toast{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%);z-index:6;font-size:clamp(28px,9vw,44px);color:#fff;
+  -webkit-text-stroke:3px var(--ink);paint-order:stroke fill;pointer-events:none;opacity:0;white-space:nowrap}
+.toast.show{animation:tst 1s ease-out}
+@keyframes tst{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%)}}
+</style>
+</head>
+<body>
+<!--THREE-->
+<div class="hud">
+  <div style="display:flex;gap:8px;align-items:flex-start">
+    <button class="ibtn" id="bBack" aria-label="게임 고르기">◀</button>
+    <div class="score" id="score">0</div>
+  </div>
+  <div class="right">
+    <div class="pill" id="corn">🌽 0</div>
+    <div class="pill" id="best">🏆 0</div>
+    <button class="ibtn" id="bSound" aria-label="소리">🔊</button>
+  </div>
+</div>
+<div class="pad" id="pad">
+  <button class="up" data-d="up" aria-label="앞으로">▲</button>
+  <button class="left" data-d="left" aria-label="왼쪽">◀</button>
+  <button class="down" data-d="down" aria-label="뒤로">▼</button>
+  <button class="right" data-d="right" aria-label="오른쪽">▶</button>
+</div>
+<div class="toast" id="toast"></div>
+
+<div class="panel show" id="start">
+  <div class="card">
+    <div style="font-size:64px;line-height:1">🐥</div>
+    <div class="title">치킨런</div>
+    <div class="sub">아기 닭 <b>꼬꼬</b>를 도와 길을 건너요!</div>
+    <div class="how">
+      👆 화면을 <b>톡</b> 치면 앞으로 콩!<br>
+      👈👉 옆으로 <b>밀면</b> 옆으로, 👇 아래로 밀면 뒤로<br>
+      🚗 차와 🚂 기차를 조심하고, 🌊 강은 통나무를 타고 건너요<br>
+      🌽 옥수수를 모으고, 너무 오래 서 있으면 안 돼요!
+    </div>
+    <button class="btn go" id="bStart">▶ 출발!</button>
+    <button class="btn home" id="bHome1">🎮 게임 고르기</button>
+  </div>
+</div>
+<div class="panel" id="over">
+  <div class="card">
+    <div class="why" id="why"></div>
+    <div class="big" id="final">0</div>
+    <div class="newbest" id="newbest" hidden>🎉 새 최고 기록!</div>
+    <div class="row2">
+      <div class="stat">🏆 최고<b id="bestv">0</b></div>
+      <div class="stat">🌽 옥수수<b id="cornv">0</b></div>
+    </div>
+    <button class="btn go" id="bAgain">🔄 다시 하기</button>
+    <button class="btn home" id="bHome2">🎮 게임 고르기</button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   치킨런 — 꼬꼬의 길 건너기 대모험 (오리지널 디자인)
+   ========================================================= */
+const WEB_URL = 'https://script.google.com/macros/s/AKfycbwZYsD10I_IJh5dQYUS5BCk3VQKHqPp4SZTu-MEwtZ8c9dOeJ8_4Dl2i6qS1LI3xjpBKQ/exec';
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+};
+function goLauncher(){
+  if(/googleusercontent\.com$/.test(location.hostname)){
+    const a = document.createElement('a'); a.href = WEB_URL; a.target = '_top'; document.body.appendChild(a); a.click();
+  } else location.href = 'index.html';
+}
+window.__androidBack = () => { goLauncher(); return true; };
+
+/* ---------- 소리 ---------- */
+let actx = null, soundOn = store.get('cr_sound') !== '0';
+$('bSound').textContent = soundOn ? '🔊' : '🔇';
+function tone(f, d, type, delay, vol, f2){
+  if(!soundOn) return;
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = actx.currentTime + (delay || 0), o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'square'; o.frequency.setValueAtTime(f, t0);
+    if(f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + d);
+    g.gain.setValueAtTime(vol || .08, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+    o.connect(g); g.connect(actx.destination); o.start(t0); o.stop(t0 + d + .02);
+  }catch(e){}
+}
+const SFX = {
+  hop(){ tone(520, .08, 'triangle', 0, .07, 780); },
+  bump(){ tone(160, .1, 'square', 0, .06); },
+  corn(){ tone(988, .07, 'square', 0, .06); tone(1480, .12, 'square', .06, .06); },
+  splat(){ tone(220, .25, 'sawtooth', 0, .1, 60); },
+  splash(){ tone(700, .35, 'sine', 0, .09, 120); tone(400, .3, 'triangle', .05, .06, 90); },
+  horn(){ tone(330, .35, 'sawtooth', 0, .06); tone(415, .35, 'sawtooth', 0, .05); },
+  ding(){ tone(1320, .08, 'square', 0, .04); },
+  wind(){ tone(300, .7, 'sine', 0, .08, 1200); },
+  best(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, .18, 'triangle', i*.1, .09)); }
+};
+$('bSound').onclick = e => { e.stopPropagation(); soundOn = !soundOn; store.set('cr_sound', soundOn ? '1' : '0'); $('bSound').textContent = soundOn ? '🔊' : '🔇'; };
+
+/* ---------- 3D 기본 ---------- */
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x9fe3ff);
+scene.fog = new THREE.Fog(0x9fe3ff, 22, 40);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 100);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa77, 0.75));
+const sun = new THREE.DirectionalLight(0xffffff, 0.75);
+sun.position.set(-6, 14, 6); sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, {left:-14, right:14, top:14, bottom:-14, near:1, far:40});
+scene.add(sun); scene.add(sun.target);
+addEventListener('resize', () => { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
+
+const M = c => new THREE.MeshLambertMaterial({color:c});
+const MAT = {
+  grassA:M(0x9be36a), grassB:M(0x8fd95f), road:M(0x5d6173), line:M(0xf4f1e8), water:M(0x5cc8f2), waterDeep:M(0x47b4e0),
+  rail:M(0xa5a9b8), sleeper:M(0x8b5e3c), gravel:M(0x9a8f86), trunk:M(0x9b6b43), leaf:M(0x4fbf5a), leaf2:M(0x6cd46a),
+  rock:M(0xb8b4c4), log:M(0xa0693f), logEnd:M(0xd9a46a), lily:M(0x3fae5a), flower:M(0xff7eb6),
+  chickW:M(0xfff3c4), chickY:M(0xffd84d), beak:M(0xff9b2e), comb:M(0xff4f6a), eye:M(0x2b2340), white:M(0xffffff),
+  glass:M(0xbfe8ff), tire:M(0x333344), signal:M(0x444455), red:new THREE.MeshBasicMaterial({color:0xff2a2a}), redOff:M(0x662222),
+  corn:M(0xffcf3a), husk:M(0x6fcf5a), feather:M(0xfff3c4)
+};
+const CAR_COLORS = [0xff6b6b, 0x4d96ff, 0xffd93d, 0x6bcb77, 0xb28dff, 0xff9f45, 0x5ce1e6];
+const G = {
+  box:new THREE.BoxGeometry(1, 1, 1),
+  sphere:new THREE.SphereGeometry(0.5, 16, 12),
+  cyl:new THREE.CylinderGeometry(0.5, 0.5, 1, 14),
+  cone:new THREE.ConeGeometry(0.5, 1, 10)
+};
+function mesh(geo, mat, sx, sy, sz, x, y, z){
+  const m = new THREE.Mesh(geo, mat);
+  m.scale.set(sx, sy, sz); m.position.set(x || 0, y || 0, z || 0);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
+/* ---------- 꼬꼬 (주인공) ---------- */
+function makeChick(){
+  const g = new THREE.Group();
+  const body = new THREE.Group(); g.add(body);
+  body.add(mesh(G.sphere, MAT.chickY, .72, .66, .72, 0, .38, 0));                // 둥근 몸
+  body.add(mesh(G.sphere, MAT.chickW, .5, .42, .36, 0, .32, -.2));               // 하얀 배
+  body.add(mesh(G.sphere, MAT.chickY, .24, .14, .4, -.36, .4, .04));             // 날개
+  body.add(mesh(G.sphere, MAT.chickY, .24, .14, .4, .36, .4, .04));
+  const beak = mesh(G.cone, MAT.beak, .14, .2, .14, 0, .44, -.38); beak.rotation.x = -Math.PI/2; body.add(beak);
+  body.add(mesh(G.sphere, MAT.comb, .14, .14, .14, -.06, .76, -.04));            // 하트 볏
+  body.add(mesh(G.sphere, MAT.comb, .14, .14, .14, .06, .76, -.04));
+  body.add(mesh(G.sphere, MAT.eye, .08, .1, .06, -.16, .52, -.3));
+  body.add(mesh(G.sphere, MAT.eye, .08, .1, .06, .16, .52, -.3));
+  body.add(mesh(G.sphere, MAT.white, .03, .03, .02, -.14, .55, -.33));
+  body.add(mesh(G.sphere, MAT.white, .03, .03, .02, .18, .55, -.33));
+  body.add(mesh(G.sphere, MAT.flower, .1, .06, .04, -.26, .42, -.26));           // 볼
+  body.add(mesh(G.sphere, MAT.flower, .1, .06, .04, .26, .42, -.26));
+  body.add(mesh(G.box, MAT.beak, .08, .14, .06, -.13, .05, 0));                  // 다리
+  body.add(mesh(G.box, MAT.beak, .08, .14, .06, .13, .05, 0));
+  body.add(mesh(G.box, MAT.beak, .16, .04, .2, -.13, .0, -.05));
+  body.add(mesh(G.box, MAT.beak, .16, .04, .2, .13, .0, -.05));
+  g.userData.body = body;
+  return g;
+}
+
+/* ---------- 줄(레인) 만들기 ---------- */
+const HALF = 4;              // 꼬꼬가 갈 수 있는 칸: -4 ~ 4
+const WIDE = 13;             // 그려지는 땅 폭
+const rows = new Map();
+let difficulty = 0;
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+function makeTree(){
+  const g = new THREE.Group();
+  g.add(mesh(G.cyl, MAT.trunk, .18, .4, .18, 0, .2, 0));
+  const big = Math.random() < .5;
+  g.add(mesh(G.sphere, Math.random() < .5 ? MAT.leaf : MAT.leaf2, big ? .85 : .7, big ? .85 : .7, big ? .85 : .7, 0, big ? .78 : .68, 0));
+  if(big) g.add(mesh(G.sphere, MAT.leaf2, .5, .5, .5, .18, 1.15, -.1));
+  return g;
+}
+function makeRock(){
+  const m = mesh(new THREE.DodecahedronGeometry(.4), MAT.rock, 1, .75, 1, 0, .28, 0);
+  m.rotation.y = Math.random() * 3; return m;
+}
+function makeCorn(){
+  const g = new THREE.Group();
+  g.add(mesh(G.sphere, MAT.corn, .22, .4, .22, 0, .45, 0));
+  const l1 = mesh(G.sphere, MAT.husk, .12, .34, .06, -.1, .38, 0); l1.rotation.z = .5; g.add(l1);
+  const l2 = mesh(G.sphere, MAT.husk, .12, .34, .06, .1, .38, 0); l2.rotation.z = -.5; g.add(l2);
+  g.userData.spin = true;
+  return g;
+}
+function makeCar(len, color){
+  const g = new THREE.Group(), c = M(color);
+  g.add(mesh(G.box, c, len, .42, .8, 0, .36, 0));
+  g.add(mesh(G.box, c, len*.55, .34, .7, -len*.06, .7, 0));
+  g.add(mesh(G.box, MAT.glass, len*.5, .26, .72, -len*.06, .7, 0));
+  [-1, 1].forEach(sx => [-1, 1].forEach(sz => {
+    const w = mesh(G.cyl, MAT.tire, .3, .16, .3, sx*len*.32, .16, sz*.38); w.rotation.x = Math.PI/2; g.add(w);
+  }));
+  g.add(mesh(G.sphere, MAT.white, .12, .1, .1, len*.5, .4, -.26));
+  g.add(mesh(G.sphere, MAT.white, .12, .1, .1, len*.5, .4, .26));
+  return g;
+}
+function makeTruck(len, color){
+  const g = new THREE.Group();
+  g.add(mesh(G.box, M(0xf4f1e8), len*.72, .9, .86, -len*.14, .62, 0));
+  g.add(mesh(G.box, M(color), len*.26, .62, .84, len*.36, .48, 0));
+  g.add(mesh(G.box, MAT.glass, len*.08, .28, .7, len*.47, .62, 0));
+  [-.35, .1, .38].forEach(px => [-1, 1].forEach(sz => {
+    const w = mesh(G.cyl, MAT.tire, .32, .16, .32, px*len, .16, sz*.4); w.rotation.x = Math.PI/2; g.add(w);
+  }));
+  return g;
+}
+function makeLog(len){
+  const g = new THREE.Group();
+  const m = mesh(G.cyl, MAT.log, .5, len, .5, 0, .1, 0); m.rotation.z = Math.PI/2; g.add(m);
+  [-1, 1].forEach(s => { const e = mesh(G.cyl, MAT.logEnd, .44, .04, .44, s*len/2, .1, 0); e.rotation.z = Math.PI/2; g.add(e); });
+  return g;
+}
+function makeTrain(len){
+  const g = new THREE.Group(), cars = Math.round(len / 3.2);
+  for(let i=0; i<cars; i++){
+    const x = -len/2 + 1.6 + i*3.2;
+    g.add(mesh(G.box, M(i===0 ? 0xff5d5d : 0xffb84d), 3, 1.1, .9, x, .75, 0));
+    g.add(mesh(G.box, MAT.glass, 2.4, .3, .92, x, .95, 0));
+    const roof = mesh(G.cyl, M(0xf4f1e8), .9, 3, .9, x, 1.3, 0); roof.rotation.z = Math.PI/2; roof.scale.set(.5, 3, .9); g.add(roof);
+  }
+  return g;
+}
+
+function chooseType(i){
+  if(i < 4) return 'grass';
+  const prev = rows.get(i-1), prev2 = rows.get(i-2);
+  const lastT = prev ? prev.type : 'grass';
+  const run = prev && prev2 && prev2.type===lastT ? 2 : 1;
+  const r = Math.random();
+  let t = r < .32 ? 'road' : r < .55 ? 'grass' : r < .78 ? 'river' : 'rail';
+  if(t===lastT && (run >= 2 || t==='rail')) t = 'grass';
+  if(t==='river' && lastT==='river' && prev.sub==='lily') t = 'grass';
+  return t;
+}
+function makeRow(i){
+  const type = chooseType(i), z = -i;
+  const row = {i, type, z, group:new THREE.Group(), objs:[], blocked:new Set(), corn:new Map(), dir:1, speed:0};
+  row.group.position.z = z;
+  const lvl = Math.min(1, difficulty / 120);
+  if(type==='grass'){
+    row.group.add(mesh(G.box, i % 2 ? MAT.grassA : MAT.grassB, WIDE*2, .3, 1, 0, -.15, 0));
+    for(let x = -WIDE; x <= WIDE; x++){
+      const inside = Math.abs(x) <= HALF;
+      if(!inside && Math.random() < .6){ const t = Math.random() < .8 ? makeTree() : makeRock(); t.position.x = x; row.group.add(t); continue; }
+      if(inside && i >= 4 && Math.random() < .16 + lvl*.1 && row.blocked.size < 4){
+        const t = Math.random() < .75 ? makeTree() : makeRock(); t.position.x = x; row.group.add(t); row.blocked.add(x);
+      } else if(inside && Math.random() < .05){
+        const f = mesh(G.sphere, MAT.flower, .14, .1, .14, x + rand(-.3, .3), .05, rand(-.3, .3)); row.group.add(f);
+      }
+    }
+    if(i < 4) row.blocked.clear();
+  } else if(type==='road'){
+    row.group.add(mesh(G.box, MAT.road, WIDE*2, .3, 1, 0, -.15, 0));
+    for(let x = -WIDE; x <= WIDE; x += 1.6) row.group.add(mesh(G.box, MAT.line, .7, .02, .06, x, .01, .49));
+    row.dir = Math.random() < .5 ? -1 : 1;
+    row.speed = rand(1.6, 3.2) + lvl * 2.6;
+    const truck = Math.random() < .35, len = truck ? 2.6 : 1.4, gap = rand(3.2, 5.5) - lvl*1.2 + len;
+    const color = pick(CAR_COLORS);
+    for(let x = -WIDE + rand(0, gap); x < WIDE; x += gap + rand(0, 2)){
+      const v = truck ? makeTruck(len, color) : makeCar(len, pick(CAR_COLORS));
+      v.position.x = x; if(row.dir < 0) v.rotation.y = Math.PI;
+      row.group.add(v); row.objs.push({m:v, len, x});
+    }
+  } else if(type==='river'){
+    row.group.add(mesh(G.box, i % 2 ? MAT.water : MAT.waterDeep, WIDE*2, .3, 1, 0, -.3, 0));
+    row.sub = (Math.random() < .22 && rows.get(i-1) && rows.get(i-1).type !== 'river') ? 'lily' : 'log';
+    if(row.sub==='lily'){
+      const n = 2 + Math.floor(Math.random()*3), xs = new Set();
+      while(xs.size < n) xs.add(Math.floor(rand(-HALF, HALF+1)));
+      xs.forEach(x => { const l = mesh(G.cyl, MAT.lily, .8, .06, .8, x, -.08, 0); row.group.add(l); row.objs.push({lily:true, x, len:.8, m:l}); });
+    } else {
+      row.dir = rows.get(i-1) && rows.get(i-1).type==='river' ? -rows.get(i-1).dir : (Math.random() < .5 ? -1 : 1);
+      row.speed = rand(1.0, 2.0) + lvl * 1.4;
+      const len = Math.round(rand(2, 4 - lvl)), gap = len + rand(1.4, 2.6) + lvl;
+      for(let x = -WIDE + rand(0, 2); x < WIDE; x += gap){
+        const lg = makeLog(len); lg.position.x = x; row.group.add(lg); row.objs.push({m:lg, len, x, log:true});
+      }
+    }
+  } else if(type==='rail'){
+    row.group.add(mesh(G.box, MAT.gravel, WIDE*2, .3, 1, 0, -.15, 0));
+    for(let x = -WIDE; x <= WIDE; x += .8) row.group.add(mesh(G.box, MAT.sleeper, .22, .06, .9, x, .03, 0));
+    row.group.add(mesh(G.box, MAT.rail, WIDE*2, .08, .08, 0, .08, -.28));
+    row.group.add(mesh(G.box, MAT.rail, WIDE*2, .08, .08, 0, .08, .28));
+    const post = new THREE.Group(); post.position.set(HALF + 1.2, 0, .42);
+    post.add(mesh(G.cyl, MAT.signal, .08, 1.3, .08, 0, .65, 0));
+    const light = mesh(G.sphere, MAT.redOff, .26, .26, .2, 0, 1.3, 0); post.add(light);
+    row.group.add(post);
+    row.light = light;
+    row.dir = Math.random() < .5 ? -1 : 1;
+    row.timer = rand(2, 6); row.state = 'idle';
+    row.train = null;
+  }
+  // 옥수수
+  if((type==='grass' || type==='road') && i > 4 && Math.random() < .28){
+    let x = Math.floor(rand(-HALF, HALF+1));
+    if(!row.blocked.has(x)){ const c = makeCorn(); c.position.x = x; row.group.add(c); row.corn.set(x, c); }
+  }
+  scene.add(row.group);
+  rows.set(i, row);
+  return row;
+}
+function ensureRows(){
+  for(let i = player.row - 9; i <= player.row + 26; i++) if(i >= -6 && !rows.has(i)) makeRow(i);
+  for(const [i, r] of rows) if(i < player.row - 12){ scene.remove(r.group); rows.delete(i); }
+}
+
+/* ---------- 게임 상태 ---------- */
+const chick = makeChick(); scene.add(chick);
+const player = {row:0, x:0, hop:null, dead:false, log:null, maxRow:0};
+let corn = +(store.get('cr_corn') || 0), best = +(store.get('cr_best') || 0), runCorn = 0;
+let playing = false, autoRow = -2, camX = 0, camZ = 0, started = false, particles = [];
+$('best').textContent = '🏆 ' + best; $('corn').textContent = '🌽 ' + corn;
+
+function resetGame(){
+  for(const [, r] of rows) scene.remove(r.group);
+  rows.clear(); particles.forEach(p => scene.remove(p.m)); particles = [];
+  Object.assign(player, {row:0, x:0, hop:null, dead:false, log:null, maxRow:0});
+  difficulty = 0; autoRow = -3; runCorn = 0; started = false;
+  chick.position.set(0, 0, 0); chick.rotation.set(0, Math.PI, 0); chick.scale.set(1, 1, 1);
+  chick.userData.body.rotation.set(0, 0, 0); chick.visible = true;
+  for(let i = -6; i < 0; i++) makeRow(i);
+  ensureRows();
+  $('score').textContent = '0';
+  camX = 0; camZ = 0;
+}
+
+function toast(t){
+  const el = $('toast'); el.textContent = t; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+}
+
+/* ---------- 움직이기 ---------- */
+function hop(dx, dz){
+  if(!playing || player.dead || player.hop) return;
+  const toRow = player.row + dz;
+  if(toRow < player.maxRow - 6 && dz < 0){ SFX.bump(); return; }
+  let fromX = chick.position.x, baseX = player.log ? Math.round(fromX) : player.x;
+  let toX = baseX + dx;
+  if(Math.abs(toX) > HALF){ SFX.bump(); bumpAnim(dx, 0); return; }
+  const tr = rows.get(toRow);
+  if(tr && tr.type==='grass' && tr.blocked.has(toX)){ SFX.bump(); bumpAnim(dx, dz); return; }
+  chick.rotation.y = dx > 0 ? -Math.PI/2 : dx < 0 ? Math.PI/2 : dz < 0 ? 0 : Math.PI;
+  player.hop = {fx:fromX, fz:chick.position.z, tx:toX, tz:-toRow, t:0, dur:.14, toRow};
+  player.log = null;
+  started = true;
+  SFX.hop();
+}
+function bumpAnim(dx, dz){
+  const b = chick.userData.body; b.position.set(dx*.12, 0, -dz*.12);
+  setTimeout(() => b.position.set(0, 0, 0), 90);
+}
+function landed(){
+  const h = player.hop; player.hop = null;
+  player.row = h.toRow; player.x = h.tx;
+  chick.position.set(h.tx, 0, h.tz);
+  if(player.row > player.maxRow){
+    player.maxRow = player.row; difficulty = player.maxRow;
+    $('score').textContent = player.maxRow;
+  }
+  const r = rows.get(player.row);
+  ensureRows();
+  if(!r) return;
+  if(r.corn.has(player.x)){
+    const c = r.corn.get(player.x); r.group.remove(c); r.corn.delete(player.x);
+    corn++; runCorn++; store.set('cr_corn', corn); $('corn').textContent = '🌽 ' + corn; SFX.corn();
+    burst(chick.position, 0xffd23f, 8);
+  }
+  if(r.type==='river'){
+    const on = r.objs.find(o => Math.abs(o.m.position.x - player.x) < o.len/2 + (o.lily ? .1 : .05));
+    if(!on) return die('water');
+    if(on.log) player.log = on;
+    else chick.position.x = on.m.position.x;
+  }
+}
+
+/* ---------- 끝 ---------- */
+const WHY = {car:'🚗 빵빵! 자동차에 부딪혔어요', train:'🚂 칙칙폭폭! 기차가 지나갔어요', water:'🌊 풍덩! 물에 빠졌어요',
+  late:'🌪️ 너무 오래 쉬었어요! 바람에 날아갔어요', swept:'🌊 통나무를 타고 멀리 떠내려갔어요'};
+function die(why){
+  if(player.dead) return;
+  player.dead = true; player.hop = null;
+  const b = chick.userData.body;
+  if(why==='car'){ SFX.splat(); chick.scale.set(1.3, .18, 1.3); burst(chick.position, 0xfff3c4, 14); }
+  else if(why==='train'){ SFX.splat(); burst(chick.position, 0xfff3c4, 18); chick.userData.fly = {vx:rows.get(player.row).dir*14, vy:9}; }
+  else if(why==='water' || why==='swept'){ SFX.splash(); burst(chick.position, 0x9fe3ff, 16); chick.userData.sink = true; }
+  else if(why==='late'){ SFX.wind(); chick.userData.fly = {vx:0, vy:12, spin:true}; }
+  setTimeout(() => gameOver(why), 1100);
+}
+function gameOver(why){
+  playing = false;
+  const s = player.maxRow, nb = s > best;
+  if(nb){ best = s; store.set('cr_best', best); $('best').textContent = '🏆 ' + best; SFX.best(); }
+  $('why').textContent = WHY[why] || '';
+  $('final').textContent = s;
+  $('bestv').textContent = best; $('cornv').textContent = '+' + runCorn;
+  $('newbest').hidden = !nb;
+  $('over').classList.add('show');
+}
+
+/* ---------- 효과 ---------- */
+function burst(pos, color, n){
+  const mat = new THREE.MeshLambertMaterial({color});
+  for(let k=0; k<n; k++){
+    const m = mesh(G.sphere, mat, .14, .14, .14, pos.x, pos.y + .4, pos.z);
+    scene.add(m);
+    particles.push({m, vx:rand(-3, 3), vy:rand(2, 6), vz:rand(-3, 3), life:rand(.6, 1)});
+  }
+}
+
+/* ---------- 매 프레임 ---------- */
+let last = performance.now(), blink = 0;
+function frame(now){
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (now - last) / 1000); last = now; blink += dt;
+  // 줄마다 움직이기
+  for(const [, r] of rows){
+    if(r.type==='road' || (r.type==='river' && r.sub!=='lily')){
+      for(const o of r.objs){
+        o.m.position.x += r.dir * r.speed * dt;
+        if(r.dir > 0 && o.m.position.x > WIDE + o.len) o.m.position.x -= WIDE*2 + o.len*2;
+        if(r.dir < 0 && o.m.position.x < -WIDE - o.len) o.m.position.x += WIDE*2 + o.len*2;
+      }
+    } else if(r.type==='rail'){
+      r.timer -= dt;
+      if(r.state==='idle' && r.timer <= 0 && Math.abs(r.i - player.row) < 14){ r.state = 'warn'; r.timer = 1.3; if(Math.abs(r.i - player.row) < 4) SFX.horn(); }
+      else if(r.state==='warn'){
+        r.light.material = Math.floor(blink * 8) % 2 ? MAT.red : MAT.redOff;
+        if(Math.floor(blink*8) % 4 === 0 && Math.abs(r.i - player.row) < 3 && Math.random() < .2) SFX.ding();
+        if(r.timer <= 0){
+          r.state = 'pass'; const len = 13;
+          r.train = makeTrain(len); r.train.position.x = -r.dir * (WIDE + len); if(r.dir < 0) r.train.rotation.y = Math.PI;
+          r.group.add(r.train); r.objs = [{m:r.train, len}];
+        }
+      } else if(r.state==='pass'){
+        r.train.position.x += r.dir * 26 * dt;
+        r.light.material = Math.floor(blink * 8) % 2 ? MAT.red : MAT.redOff;
+        if(Math.abs(r.train.position.x) > WIDE + 14){
+          r.group.remove(r.train); r.train = null; r.objs = []; r.state = 'idle'; r.timer = rand(3, 8); r.light.material = MAT.redOff;
+        }
+      }
+    }
+    for(const [, c] of r.corn) c.rotation.y += dt * 2;
+  }
+  // 꼬꼬
+  if(playing && !player.dead){
+    if(player.hop){
+      const h = player.hop; h.t += dt / h.dur;
+      const t = Math.min(1, h.t);
+      chick.position.x = h.fx + (h.tx - h.fx) * t;
+      chick.position.z = h.fz + (h.tz - h.fz) * t;
+      chick.position.y = Math.sin(t * Math.PI) * .5;
+      chick.userData.body.scale.set(1, 1 + Math.sin(t * Math.PI) * .15, 1);
+      if(t >= 1){ chick.position.y = 0; chick.userData.body.scale.set(1, 1, 1); landed(); }
+    } else if(player.log){
+      const r = rows.get(player.row);
+      chick.position.x += r.dir * r.speed * dt;
+      player.x = chick.position.x;
+      if(Math.abs(chick.position.x) > HALF + .9) die('swept');
+    }
+    // 부딪힘 확인 (지금 있는 줄)
+    const r = rows.get(player.hop ? (player.hop.t > .5 ? player.hop.toRow : player.row) : player.row);
+    if(r && (r.type==='road' || r.type==='rail') && !player.dead){
+      const px = chick.position.x;
+      for(const o of r.objs) if(Math.abs(o.m.position.x - px) < o.len/2 + .3) { die(r.type==='rail' ? 'train' : 'car'); break; }
+    }
+    // 머뭇거리면 화면이 앞으로
+    if(started){
+      autoRow += dt * (.32 + Math.min(.5, difficulty * .004));
+      if(autoRow < player.row - 4) autoRow = player.row - 4;
+      if(player.row < autoRow - 2.2 && !player.hop) die('late');
+    }
+  }
+  if(chick.userData.fly){
+    const f = chick.userData.fly; chick.position.x += f.vx * dt; chick.position.y += f.vy * dt; f.vy -= 14 * dt;
+    if(f.spin) chick.rotation.y += dt * 12; else chick.rotation.z += dt * 8;
+    if(chick.position.y < -3) { chick.visible = false; chick.userData.fly = null; }
+  }
+  if(chick.userData.sink){ chick.position.y -= dt * 1.4; if(chick.position.y < -1.2){ chick.visible = false; chick.userData.sink = false; } }
+  // 조각들
+  for(let k = particles.length - 1; k >= 0; k--){
+    const p = particles[k]; p.life -= dt; p.vy -= 14 * dt;
+    p.m.position.x += p.vx * dt; p.m.position.y += p.vy * dt; p.m.position.z += p.vz * dt;
+    if(p.life <= 0 || p.m.position.y < -1){ scene.remove(p.m); particles.splice(k, 1); }
+  }
+  // 카메라: 꼬꼬 뒤쪽 위에서 따라가요
+  const focusZ = -Math.max(player.row - .5, autoRow + 1.5);
+  camZ += (focusZ - camZ) * Math.min(1, dt * 4);
+  camX += (chick.position.x * .45 - camX) * Math.min(1, dt * 3);
+  camera.position.set(camX + 3.2, 10.5, camZ + 7.6);
+  camera.lookAt(camX, 0, camZ - 2.2);
+  sun.position.set(camX - 6, 14, camZ + 6); sun.target.position.set(camX, 0, camZ - 2);
+  renderer.render(scene, camera);
+}
+
+/* ---------- 조작: 톡! / 밀기 / 화살표 / 키보드 ---------- */
+let touchStart = null;
+renderer.domElement.addEventListener('pointerdown', e => { touchStart = {x:e.clientX, y:e.clientY, t:performance.now()}; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if(!touchStart) return;
+  const dx = e.clientX - touchStart.x, dy = e.clientY - touchStart.y; touchStart = null;
+  if(Math.hypot(dx, dy) < 24) return hop(0, 1);
+  if(Math.abs(dx) > Math.abs(dy)) hop(dx > 0 ? 1 : -1, 0);
+  else hop(0, dy < 0 ? 1 : -1);
+});
+$('pad').addEventListener('pointerdown', e => {
+  const b = e.target.closest('button'); if(!b) return; e.preventDefault();
+  ({up:() => hop(0, 1), down:() => hop(0, -1), left:() => hop(-1, 0), right:() => hop(1, 0)})[b.dataset.d]();
+});
+addEventListener('keydown', e => {
+  const k = e.key;
+  if(k==='ArrowUp' || k==='w' || k===' ') hop(0, 1);
+  else if(k==='ArrowDown' || k==='s') hop(0, -1);
+  else if(k==='ArrowLeft' || k==='a') hop(-1, 0);
+  else if(k==='ArrowRight' || k==='d') hop(1, 0);
+  else return;
+  e.preventDefault();
+});
+
+function startGame(){
+  resetGame();
+  $('start').classList.remove('show'); $('over').classList.remove('show');
+  playing = true;
+  toast('출발! 🐥');
+}
+$('bStart').onclick = startGame;
+$('bAgain').onclick = startGame;
+$('bHome1').onclick = goLauncher; $('bHome2').onclick = goLauncher;
+$('bBack').onclick = e => { e.stopPropagation(); goLauncher(); };
+
+resetGame();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
