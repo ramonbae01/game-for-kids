@@ -32,6 +32,9 @@ CHS = {}        # 결투 신청
 CH_IN = {}      # 받는 사람 아이디 → 신청 id
 CH_OUT = {}     # 보낸 사람 아이디 → 신청 id
 IMGS = {}       # 사진 말
+CR_ROOMS = {}   # 치킨런 여럿이 달리기 방
+CR_STATE = {}   # (방, pid) → 위치
+CR_MAX = 6
 ONLINE_SEC = 25
 CH_SEC = 45
 ROOM_TTL = 6 * 3600
@@ -247,6 +250,9 @@ def handle(a, p):
         s = social(a, p)
         if s is not None:
             return s
+        c = chicken_race(a, p)
+        if c is not None:
+            return c
 
     raise ApiError('알 수 없는 요청: ' + a)
 
@@ -540,6 +546,74 @@ def lan_ip():
         return '127.0.0.1'
     finally:
         s.close()
+
+# ---------------------------------------------------------------- 🐥 치킨런 여럿이 달리기
+def cr_view(r):
+    now = time.time() * 1000
+    out = {k: r[k] for k in ('code', 'host', 'status', 'seed', 'startAt', 'round')}
+    out['now'] = now
+    out['players'] = []
+    for pl in r['players']:
+        st = CR_STATE.get((r['code'], pl['pid']), {})
+        out['players'].append({'pid': pl['pid'], 'name': pl['name'], 'c': pl['c'], 'row': st.get('row', 0),
+                               'x': st.get('x', 0), 'dead': bool(st.get('dead')), 'score': st.get('score', 0),
+                               'round': st.get('round', 0), 'age': now - st['t'] if 't' in st else 999999})
+    return out
+
+
+def chicken_race(a, p):
+    pid = str(p.get('pid', ''))
+    if a == 'crList':
+        rooms = [{'code': r['code'], 'name': r['players'][0]['name'] if r['players'] else '', 'n': len(r['players'])}
+                 for r in CR_ROOMS.values()
+                 if r['status'] == 'lobby' and len(r['players']) < CR_MAX and time.time() - r['t'] < 900]
+        return {'rooms': rooms[::-1]}
+    if a == 'crCreate':
+        while True:
+            code = str(random.randint(1000, 9999))
+            if code not in CR_ROOMS:
+                break
+        r = {'code': code, 'host': pid, 'status': 'lobby', 'seed': 0, 'startAt': 0, 'round': 0, 't': time.time(),
+             'players': [{'pid': pid, 'name': clean_name(p.get('name')), 'c': 0}]}
+        CR_ROOMS[code] = r
+        return {'room': cr_view(r)}
+    if a in ('crJoin', 'crStart', 'crState', 'crLeave'):
+        r = CR_ROOMS.get(str(p.get('code', '')))
+        if not r:
+            if a == 'crLeave':
+                return {'ok': True}
+            raise ApiError('그 번호의 방을 찾을 수 없어요' if a == 'crJoin' else '방이 사라졌어요')
+        in_room = any(x['pid'] == pid for x in r['players'])
+        if a == 'crJoin':
+            if not in_room:
+                if r['status'] != 'lobby':
+                    raise ApiError('지금 달리는 중이에요. 이번 판이 끝나면 들어갈 수 있어요')
+                if len(r['players']) >= CR_MAX:
+                    raise ApiError('방이 꽉 찼어요 (최대 %d명)' % CR_MAX)
+                used = {x['c'] for x in r['players']}
+                c = next(i for i in range(CR_MAX) if i not in used)
+                r['players'].append({'pid': pid, 'name': clean_name(p.get('name')), 'c': c})
+                r['t'] = time.time()
+            return {'room': cr_view(r)}
+        if a == 'crStart':
+            if r['host'] != pid:
+                raise ApiError('방장만 시작할 수 있어요')
+            r.update(status='racing', round=r['round'] + 1, seed=random.randint(1, 2000000000),
+                     startAt=time.time() * 1000 + 4500, t=time.time())
+            return {'room': cr_view(r)}
+        if a == 'crState':
+            if in_room:
+                CR_STATE[(r['code'], pid)] = {'row': p.get('row', 0), 'x': p.get('x', 0), 'dead': bool(p.get('dead')),
+                                              'score': p.get('score', 0), 'round': p.get('round', 0), 't': time.time() * 1000}
+            return {'room': cr_view(r)}
+        if a == 'crLeave':
+            r['players'] = [x for x in r['players'] if x['pid'] != pid]
+            if not r['players']:
+                CR_ROOMS.pop(r['code'], None)
+            elif r['host'] == pid:
+                r['host'] = r['players'][0]['pid']
+            return {'ok': True}
+    return None
 
 
 if __name__ == '__main__':

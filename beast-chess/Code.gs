@@ -237,7 +237,106 @@ function handle_(a, p) {
   }
   var s = social_(a, p);
   if (s) return s;
+  var c = cr_(a, p);
+  if (c) return c;
   throw new Error('알 수 없는 요청: ' + a);
+}
+
+/* =========================================================
+   🐥 치킨런 여럿이 달리기 (최대 6명)
+   - 방 정보: cr_<번호>   - 각자 위치: crp_<번호>_<pid> (각자 자기 칸만 써서 잠금 없이 빨라요)
+   ========================================================= */
+var CR_MAX_ = 6;
+function crRoom_(code) { var s = cache_().get('cr_' + code); return s ? JSON.parse(s) : null; }
+function crPut_(r) { r.ver = (r.ver || 0) + 1; r.t = Date.now(); cache_().put('cr_' + r.code, JSON.stringify(r), TTL_); }
+function crView_(r) {
+  var keys = r.players.map(function (pl) { return 'crp_' + r.code + '_' + pl.pid; });
+  var got = keys.length ? cache_().getAll(keys) : {};
+  var now = Date.now();
+  return { code: r.code, host: r.host, status: r.status, seed: r.seed, startAt: r.startAt, round: r.round, now: now,
+    players: r.players.map(function (pl) {
+      var s = got['crp_' + r.code + '_' + pl.pid], st = s ? JSON.parse(s) : {};
+      return { pid: pl.pid, name: pl.name, c: pl.c, row: st.row || 0, x: st.x || 0, dead: !!st.dead, score: st.score || 0,
+               round: st.round || 0, age: st.t ? now - st.t : 999999 };
+    }) };
+}
+function cr_(a, p) {
+  switch (a) {
+    case 'crList': {
+      var codes = JSON.parse(cache_().get('cr_rooms') || '[]');
+      var all = codes.length ? cache_().getAll(codes.map(function (c) { return 'cr_' + c; })) : {};
+      var list = [];
+      codes.forEach(function (c) {
+        var s = all['cr_' + c]; if (!s) return;
+        var r = JSON.parse(s);
+        if (r.status === 'lobby' && Date.now() - r.t < 15 * 60000 && r.players.length < CR_MAX_)
+          list.push({ code: r.code, name: (r.players[0] || {}).name || '', n: r.players.length });
+      });
+      return { rooms: list.reverse() };
+    }
+    case 'crCreate':
+      return withLock_(function () {
+        var code;
+        do { code = String(1000 + Math.floor(Math.random() * 9000)); } while (crRoom_(code));
+        var r = { code: code, host: String(p.pid), status: 'lobby', seed: 0, startAt: 0, round: 0,
+                  players: [{ pid: String(p.pid), name: cleanName_(p.name), c: 0 }] };
+        crPut_(r);
+        var codes = JSON.parse(cache_().get('cr_rooms') || '[]');
+        var alive = codes.length ? cache_().getAll(codes.map(function (c) { return 'cr_' + c; })) : {};
+        codes = codes.filter(function (c) { return alive['cr_' + c]; });
+        codes.push(code);
+        cache_().put('cr_rooms', JSON.stringify(codes.slice(-60)), TTL_);
+        return { room: crView_(r) };
+      });
+    case 'crJoin':
+      return withLock_(function () {
+        var r = crRoom_(String(p.code));
+        if (!r) throw new Error('그 번호의 방을 찾을 수 없어요');
+        var me = r.players.filter(function (x) { return x.pid === String(p.pid); })[0];
+        if (!me) {
+          if (r.status !== 'lobby') throw new Error('지금 달리는 중이에요. 이번 판이 끝나면 들어갈 수 있어요');
+          if (r.players.length >= CR_MAX_) throw new Error('방이 꽉 찼어요 (최대 ' + CR_MAX_ + '명)');
+          var used = r.players.map(function (x) { return x.c; }), c = 0;
+          while (used.indexOf(c) >= 0) c++;
+          r.players.push({ pid: String(p.pid), name: cleanName_(p.name), c: c });
+          crPut_(r);
+        }
+        return { room: crView_(r) };
+      });
+    case 'crStart':
+      return withLock_(function () {
+        var r = crRoom_(String(p.code));
+        if (!r) throw new Error('방이 사라졌어요');
+        if (r.host !== String(p.pid)) throw new Error('방장만 시작할 수 있어요');
+        r.status = 'racing'; r.round = (r.round || 0) + 1;
+        r.seed = Math.floor(Math.random() * 2000000000) + 1;
+        r.startAt = Date.now() + 4500;
+        crPut_(r);
+        return { room: crView_(r) };
+      });
+    case 'crState': {
+      var r = crRoom_(String(p.code));
+      if (!r) throw new Error('방이 사라졌어요');
+      var pid = String(p.pid);
+      if (r.players.some(function (x) { return x.pid === pid; })) {
+        cache_().put('crp_' + r.code + '_' + pid, JSON.stringify({
+          row: Number(p.row) || 0, x: Number(p.x) || 0, dead: !!p.dead, score: Number(p.score) || 0,
+          round: Number(p.round) || 0, t: Date.now() }), TTL_);
+      }
+      return { room: crView_(r) };
+    }
+    case 'crLeave':
+      return withLock_(function () {
+        var r = crRoom_(String(p.code));
+        if (!r) return { ok: true };
+        r.players = r.players.filter(function (x) { return x.pid !== String(p.pid); });
+        if (!r.players.length) { cache_().remove('cr_' + r.code); return { ok: true }; }
+        if (r.host === String(p.pid)) r.host = r.players[0].pid;
+        crPut_(r);
+        return { ok: true };
+      });
+  }
+  return null;
 }
 
 /* =========================================================
