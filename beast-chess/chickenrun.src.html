@@ -815,7 +815,7 @@ function updateEagle(dt, danger, warn){
     const tx = cx + Math.cos(eagle.a) * 1.9, tz = cz + Math.sin(eagle.a) * 1.7, ty = 3.6;
     const k = Math.min(1, dt * 3);
     e.position.x += (tx - e.position.x) * k; e.position.y += (ty - e.position.y) * k; e.position.z += (tz - e.position.z) * k;
-    e.rotation.y = -eagle.a; e.rotation.z = -.35;
+    e.rotation.set(0, Math.PI - eagle.a, .35);          // 날아가는 쪽으로 머리를
     if(danger && !player.hop){ eagle.state = 'swoop'; eagle.t = 0; eagle.from = e.position.clone(); SFX.screech(); }
   } else if(eagle.state==='swoop'){
     const t = Math.min(1, eagle.t / .55), ease = t * t;
@@ -824,13 +824,13 @@ function updateEagle(dt, danger, warn){
     if(t >= 1){ eagle.state = 'carry'; eagle.t = 0; die('eagle'); }
   } else if(eagle.state==='carry'){
     e.position.y += dt * (3 + eagle.t * 6); e.position.z -= dt * 5;
-    e.rotation.x = -.35;
+    e.rotation.set(.3, 0, 0);                            // 앞(-z)으로 날아가요
     chick.position.set(e.position.x, e.position.y - 1.05, e.position.z);
     chick.rotation.z = Math.sin(eagle.t * 12) * .3;
     if(e.position.y > 14){ chick.visible = false; scene.remove(e); eagle.m = null; eagle.state = 'none'; }
   } else if(eagle.state==='leave'){
     if(warn && !player.dead){ eagle.state = 'circle'; eagle.t = 0; return; }   // 또 멈추면 다시 돌아와요
-    e.position.y += dt * 6; e.position.x += dt * 5; e.rotation.z = .3;
+    e.position.y += dt * 6; e.position.x += dt * 5; e.rotation.set(.3, -Math.PI/2, 0);
     if(e.position.y > 14){ scene.remove(e); eagle.m = null; eagle.state = 'none'; }
   }
 }
