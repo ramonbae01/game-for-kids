@@ -708,7 +708,7 @@ function landed(){
   player.row = h.toRow; player.x = h.tx;
   chick.position.set(h.tx, 0, h.tz);
   if(player.row > player.maxRow){
-    player.maxRow = player.row; $('score').textContent = player.maxRow; eagle.idle = 0;
+    player.maxRow = player.row; $('score').textContent = player.maxRow; eagle.idle = 0;   // 🦅 처음 가 보는 앞 칸에 갈 때만 독수리 시계가 처음부터
     const L = levelOf(player.maxRow);
     if(L > player.level){ player.level = L; $('lvl').textContent = '⭐ 레벨 ' + L; showLevel(L); if(L >= ROUL_FROM) roul.pending = L; }
   }
@@ -840,7 +840,7 @@ function updateEagle(dt, danger, warn){
     const k = Math.min(1, dt * 3);
     e.position.x += (tx - e.position.x) * k; e.position.y += (ty - e.position.y) * k; e.position.z += (tz - e.position.z) * k;
     e.rotation.set(0, Math.PI - eagle.a, .35);          // 날아가는 쪽으로 머리를
-    if(danger && !player.hop){ eagle.state = 'swoop'; eagle.t = 0; eagle.from = e.position.clone(); SFX.screech(); }
+    if(danger){ /* 옆·뒤로 움직이는 중이어도 잡혀요 */ eagle.state = 'swoop'; eagle.t = 0; eagle.from = e.position.clone(); SFX.screech(); }
   } else if(eagle.state==='swoop'){
     const t = Math.min(1, eagle.t / .55), ease = t * t;
     e.position.set(eagle.from.x + (cx - eagle.from.x) * ease, eagle.from.y + (1.15 - eagle.from.y) * ease, eagle.from.z + (cz - eagle.from.z) * ease);
