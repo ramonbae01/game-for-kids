@@ -46,6 +46,16 @@ button{cursor:pointer;border:none}
 .kinds button{background:#fff8d6;border:3px solid #dfe4f2;border-radius:16px;padding:4px 2px 6px;font-size:16px;font-weight:bold;color:var(--ink)}
 .kinds button img{width:100%;max-width:110px;aspect-ratio:1;display:block;margin:0 auto}
 .kinds button.on{border-color:var(--ink);background:#ffe27a;box-shadow:0 4px 0 var(--ink)}
+.roul{position:fixed;inset:0;z-index:12;display:none;align-items:center;justify-content:center;background:rgba(43,35,64,.45);padding:16px}
+.roul.show{display:flex}
+.roul .card{max-width:360px;padding:14px}
+.roul h2{margin:2px 0 4px;font-size:26px;color:#ff7a1a;-webkit-text-stroke:1.5px var(--ink);paint-order:stroke fill}
+.wheelBox{position:relative;width:min(78vw,300px);aspect-ratio:1;margin:6px auto}
+.wheelBox canvas{position:static !important;inset:auto !important;width:100% !important;height:100% !important;display:block;z-index:auto;touch-action:auto}
+.wheelBox .ptr{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:16px solid transparent;border-right:16px solid transparent;border-top:30px solid #ff4f6a;filter:drop-shadow(0 3px 0 var(--ink));z-index:2}
+.roulRes{min-height:58px;font-size:22px;font-weight:bold;line-height:1.25}
+.roulRes.good{color:#13a356}.roulRes.bad{color:#e0284a}
+.roulRes .em{font-size:40px;display:block;animation:pop .45s cubic-bezier(.2,1.5,.4,1)}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
 .stat{background:#fff8d6;border:3px solid var(--ink);border-radius:16px;padding:6px}
 .stat b{display:block;font-size:28px;font-weight:normal}
@@ -107,6 +117,17 @@ button{cursor:pointer;border:none}
 <div class="toast" id="toast"></div>
 <div class="count" id="count"></div>
 <div class="spect" id="spect"><button id="spPrev" aria-label="이전 친구">◀</button><span id="spName">👀 친구들을 구경해요…</span><button id="spNext" aria-label="다음 친구">▶</button></div>
+
+<!-- 🎡 행운의 룰렛 (레벨 10부터 레벨 업마다) -->
+<div class="roul" id="roul">
+  <div class="card">
+    <h2>🎡 행운의 룰렛!</h2>
+    <div style="font-size:14px">레벨 <b id="roulLv">10</b> 통과 선물! 무엇이 나올까요?</div>
+    <div class="wheelBox"><div class="ptr"></div><canvas id="wheel" width="600" height="600"></canvas></div>
+    <div class="roulRes" id="roulRes"></div>
+    <button class="btn go" id="bSpin">🎡 돌리기!</button>
+  </div>
+</div>
 
 <!-- 처음 화면 -->
 <div class="panel show" id="start">
@@ -260,6 +281,8 @@ const SFX = {
   beep(){ tone(660, .15, 'square', 0, .08); },
   item(){ [784, 988, 1319].forEach((f, i) => tone(f, .1, 'triangle', i*.06, .08)); },
   screech(){ tone(1500, .45, 'sawtooth', 0, .05, 900); tone(1900, .3, 'square', .08, .03, 1200); },
+  tick(){ tone(1200, .03, 'square', 0, .05); },
+  sad(){ tone(392, .25, 'triangle', 0, .08, 330); tone(330, .4, 'triangle', .22, .08, 220); },
   pop(){ tone(900, .06, 'square', 0, .1, 200); tone(1400, .12, 'triangle', .04, .07, 2200); },
   go(){ tone(1046, .35, 'square', 0, .09); },
   best(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, .18, 'triangle', i*.1, .09)); }
@@ -661,7 +684,7 @@ function resetGame(seed, colorIdx, startX, kind){
   scene.remove(chick); chick = makeChick(colorIdx || 0, false, kind == null ? myKind : kind, !!mp.code); scene.add(chick);
   Object.assign(player, {row:0, x:startX || 0, hop:null, dead:false, log:null, maxRow:0, startX:startX || 0, level:1, tubes:0, balloons:0, float:false, shield:0});
   if(levelFx){ camera.remove(levelFx.g); levelFx = null; }
-  removeEagle(); chick.visible = true;
+  removeEagle(); chick.visible = true; closeRoulette(); roul.pending = 0;
   autoRow = -3; runCorn = 0; started = false; deadWhy = ''; lastCount = 99;
   chick.position.set(player.x, 0, 0); chick.rotation.set(0, 0, 0);          // 처음부터 앞을 봐요
   for(let i = -6; i < 0; i++) makeRow(i);
@@ -673,7 +696,7 @@ function toast(t){ const el = $('toast'); el.textContent = t; el.classList.remov
 
 /* ---------- 움직이기 ---------- */
 function hop(dx, dz){
-  if(!playing || player.dead || player.hop || T < 0 || eagle.state==='swoop') return;
+  if(!playing || player.dead || player.hop || T < 0 || eagle.state==='swoop' || roul.open) return;
   const toRow = player.row + dz;
   if(toRow < player.maxRow - 6 && dz < 0){ SFX.bump(); return; }
   const fromX = chick.position.x, baseX = player.log ? Math.round(fromX) : player.x;
@@ -695,7 +718,7 @@ function landed(){
   if(player.row > player.maxRow){
     player.maxRow = player.row; $('score').textContent = player.maxRow; eagle.idle = 0;
     const L = levelOf(player.maxRow);
-    if(L > player.level){ player.level = L; $('lvl').textContent = '⭐ 레벨 ' + L; showLevel(L); }
+    if(L > player.level){ player.level = L; $('lvl').textContent = '⭐ 레벨 ' + L; showLevel(L); if(L >= ROUL_FROM) roul.pending = L; }
   }
   const r = rows.get(player.row);
   ensureRows();
@@ -843,6 +866,73 @@ function updateEagle(dt, danger, warn){
     if(e.position.y > 14){ scene.remove(e); eagle.m = null; eagle.state = 'none'; }
   }
 }
+
+
+/* ---------- 🎡 게임 속 게임: 행운의 룰렛 (레벨 10부터 레벨이 오를 때마다) ---------- */
+const ROUL_FROM = 10;
+const PRIZES = [
+  {em:'🎈', txt:'풍선 +1', good:1, c:'#ff9ec8', f(){ player.balloons = Math.min(3, player.balloons + 1); }},
+  {em:'💨', txt:'꽝!', good:0, c:'#e6e6ee', f(){}},
+  {em:'🛟', txt:'튜브 +1', good:1, c:'#8fd3ff', f(){ player.tubes = Math.min(3, player.tubes + 1); }},
+  {em:'🙀', txt:'풍선이 날아갔어요', good:-1, c:'#c9b8ff', f(){ player.balloons = Math.max(0, player.balloons - 1); }},
+  {em:'🌽', txt:'옥수수 +5', good:1, c:'#ffe27a', f(){ addCorn(5); }},
+  {em:'💨', txt:'꽝!', good:0, c:'#e6e6ee', f(){}},
+  {em:'🎁', txt:'튜브+풍선 둘 다!', good:1, c:'#7ee0a0', f(){ player.tubes = Math.min(3, player.tubes + 1); player.balloons = Math.min(3, player.balloons + 1); }},
+  {em:'🕳️', txt:'튜브에 구멍이 났어요', good:-1, c:'#c9b8ff', f(){ player.tubes = Math.max(0, player.tubes - 1); }},
+  {em:'🌽', txt:'옥수수 +10', good:1, c:'#ffd23f', f(){ addCorn(10); }},
+  {em:'💀', txt:'아이템이 모두 사라졌어요', good:-1, c:'#b0a8c4', f(){ player.tubes = 0; player.balloons = 0; }},
+];
+const roul = {open:false, pending:0, spinning:false, ang:0};
+function addCorn(n){ corn += n; runCorn += n; store.set('cr_corn', corn); $('corn').textContent = '🌽 ' + corn; }
+function drawWheel(a){
+  const cv = $('wheel'), c = cv.getContext('2d'), R = 290, n = PRIZES.length, seg = Math.PI * 2 / n;
+  c.clearRect(0, 0, 600, 600); c.save(); c.translate(300, 300); c.rotate(a);
+  PRIZES.forEach((p, k) => {
+    const a0 = -Math.PI/2 - seg/2 + k*seg;
+    c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, a0, a0 + seg); c.closePath();
+    c.fillStyle = p.c; c.fill(); c.lineWidth = 6; c.strokeStyle = '#2b2340'; c.stroke();
+    c.save(); c.rotate(a0 + seg/2 + Math.PI/2);
+    c.font = '64px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(p.em, 0, -R*.68);
+    c.restore();
+  });
+  c.beginPath(); c.arc(0, 0, R, 0, 7); c.lineWidth = 12; c.stroke();
+  c.restore();
+  c.beginPath(); c.arc(300, 300, 46, 0, 7); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 8; c.strokeStyle = '#2b2340'; c.stroke();
+  c.font = 'bold 40px sans-serif'; c.fillStyle = '#2b2340'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('?', 300, 303);
+}
+function maybeOpenRoulette(){
+  if(!roul.pending || roul.open || player.dead || player.hop || levelFx) return;
+  const r = rows.get(player.row);
+  if(!r || r.type !== 'grass') return;                 // 안전한 풀밭에 서 있을 때만 열려요
+  roul.open = true; roul.spinning = false;
+  $('roulLv').textContent = roul.pending; roul.pending = 0;
+  $('roulRes').textContent = ''; $('roulRes').className = 'roulRes';
+  $('bSpin').hidden = false; $('bSpin').disabled = false;
+  drawWheel(roul.ang); show('roul'); SFX.item();
+}
+function closeRoulette(){ roul.open = false; roul.spinning = false; hide('roul'); }
+$('bSpin').onclick = () => {
+  if(roul.spinning) return;
+  roul.spinning = true; $('bSpin').disabled = true;
+  const n = PRIZES.length, seg = Math.PI * 2 / n, pick = Math.floor(Math.random() * n);
+  // pick 칸이 위쪽 화살표에 오도록: 최종 각도 = -pick*seg (+ 여러 바퀴, 칸 안에서 살짝 흔들림)
+  const start = roul.ang, base = -pick * seg + (Math.random() - .5) * seg * .6;
+  let end = base; while(end < start + Math.PI * 2 * 5) end += Math.PI * 2;
+  const dur = 3400, t0 = performance.now(); let lastSeg = -1;
+  (function spin(now){
+    const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3.2);
+    roul.ang = start + (end - start) * e; drawWheel(roul.ang);
+    const s = Math.floor((roul.ang + seg/2) / seg); if(s !== lastSeg){ lastSeg = s; SFX.tick(); }
+    if(t < 1) return requestAnimationFrame(spin);
+    const p = PRIZES[pick]; p.f(); updateItems();
+    const el = $('roulRes'); el.className = 'roulRes ' + (p.good > 0 ? 'good' : p.good < 0 ? 'bad' : '');
+    el.innerHTML = `<span class="em">${p.em}</span>${p.txt}`;
+    if(p.good > 0){ SFX.best(); burst(chick.position, 0xffd23f, 18); } else SFX.sad();
+    $('bSpin').hidden = true;
+    eagle.idle = 0;
+    setTimeout(closeRoulette, 2200);
+  })(t0);
+};
 
 /* ---------- 끝 ---------- */
 const WHY = {car:'🚗 빵빵! 자동차에 부딪혔어요', train:'🚂 칙칙폭폭! 기차가 지나갔어요', water:'🌊 풍덩! 물에 빠졌어요',
@@ -1121,7 +1211,8 @@ function frame(now){
     }
     if(player.shield > 0){ player.shield -= dt; chick.visible = player.shield <= 0 || Math.floor(player.shield * 12) % 2 === 0; }
     if(player.float && !player.hop){ chick.position.y = -.12 + Math.sin(blink * 3) * .05; }
-    if((started || mp.code) && T >= 0){          // 같이 달리기는 출발 신호부터
+    maybeOpenRoulette();
+    if((started || mp.code) && T >= 0 && !roul.open){          // 같이 달리기는 출발 신호부터 (룰렛 중엔 쉬어요)
       autoRow += dt * (.2 + Math.min(.6, (player.level - 1) * .06));
       if(autoRow < player.row - 4) autoRow = player.row - 4;
       eagle.idle += dt;
