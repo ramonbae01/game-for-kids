@@ -118,7 +118,7 @@ button{cursor:pointer;border:none}
       👈👉 손가락을 <b>옆으로 슬라이드</b>하면 옆으로 콩!<br>
       👇 아래로 슬라이드하면 뒤로<br>
       🚗 차와 🚂 기차를 조심하고, 🌊 강은 통나무를 타고 건너요<br>
-      🌽 옥수수를 모으고, 너무 오래 서 있으면 안 돼요!<br>
+      🌽 옥수수를 모으고, 한 자리에 오래 있으면 🦅 독수리가 채가요!<br>
       🛟 튜브는 물에 한 번, 🎈 풍선은 차에 한 번 지켜줘요<br>
       ⭐ 15칸마다 레벨이 올라 점점 어려워져요
     </div>
@@ -259,6 +259,7 @@ const SFX = {
   wind(){ tone(300, .7, 'sine', 0, .08, 1200); },
   beep(){ tone(660, .15, 'square', 0, .08); },
   item(){ [784, 988, 1319].forEach((f, i) => tone(f, .1, 'triangle', i*.06, .08)); },
+  screech(){ tone(1500, .45, 'sawtooth', 0, .05, 900); tone(1900, .3, 'square', .08, .03, 1200); },
   pop(){ tone(900, .06, 'square', 0, .1, 200); tone(1400, .12, 'triangle', .04, .07, 2200); },
   go(){ tone(1046, .35, 'square', 0, .09); },
   best(){ [523, 659, 784, 1047].forEach((f, i) => tone(f, .18, 'triangle', i*.1, .09)); }
@@ -318,11 +319,15 @@ function mesh(geo, mat, sx, sy, sz, x, y, z){
 
 /* ---------- 꼬꼬 (주인공) ---------- */
 const KINDS = [{name:'병아리', emoji:'🐥'}, {name:'수탉', emoji:'🐓'}, {name:'암탉', emoji:'🐔'}];
-function makeChick(colorIdx, ghost, kind){
-  kind = +kind || 0;
+const KIND_COL = [                      // 병아리=노랑, 수탉=하양+빨강 날개, 암탉=갈색
+  {body:0xffd84d, wing:0xffc22e, belly:0xfff3c4, tail:0xffc22e},
+  {body:0xfaf7ee, wing:0xd9542e, belly:0xffffff, tail:0xd9542e},
+  {body:0xc27a3e, wing:0x8f4e22, belly:0xf0cf9e, tail:0x6e3a18}];
+function makeChick(colorIdx, ghost, kind, band){
+  kind = Math.min(2, Math.max(0, +kind || 0));
   const g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const mat = c => ghost ? new THREE.MeshLambertMaterial({color:c, transparent:true, opacity:.55}) : M(c);
-  const bodyM = mat(CHICK_COLORS[colorIdx || 0]), bellyM = mat(0xfff3c4), beakM = mat(0xff9b2e), combM = mat(kind ? 0xe8283c : 0xff4f6a),
+  const KC = KIND_COL[kind], bodyM = mat(KC.body), wingM = mat(KC.wing), bellyM = mat(KC.belly), beakM = mat(0xff9b2e), combM = mat(kind ? 0xe8283c : 0xff4f6a),
         eyeM = mat(0x2b2340), cheekM = mat(0xff7eb6), legM = mat(kind ? 0xf2a531 : 0xff9b2e);
   // 몸통 · 네모 머리 크기 (병아리 / 수탉 / 암탉)
   const S = [{bw:.66, bh:.5, by:.3, hs:.5, hy:.78, leg:.14},
@@ -330,8 +335,8 @@ function makeChick(colorIdx, ghost, kind){
              {bw:.78, bh:.58, by:.38, hs:.44, hy:.9, leg:.2}][kind];
   body.add(mesh(G.box, bodyM, S.bw, S.bh, S.bw + (kind ? .1 : 0), 0, S.by, 0));             // 네모 몸통
   body.add(mesh(G.box, bellyM, S.bw*.66, S.bh*.66, .06, 0, S.by - .04, -S.bw/2 - (kind ? .05 : 0) - .02)); // 배
-  body.add(mesh(G.box, bodyM, .1, S.bh*.55, S.bw*.6, -S.bw/2 - .04, S.by + .02, .04));           // 날개
-  body.add(mesh(G.box, bodyM, .1, S.bh*.55, S.bw*.6, S.bw/2 + .04, S.by + .02, .04));
+  body.add(mesh(G.box, wingM, .1, S.bh*.55, S.bw*.6, -S.bw/2 - .04, S.by + .02, .04));           // 날개
+  body.add(mesh(G.box, wingM, .1, S.bh*.55, S.bw*.6, S.bw/2 + .04, S.by + .02, .04));
   const hz = -.08, hs = S.hs, front = hz - hs/2;                                             // 네모난 머리
   body.add(mesh(G.box, bodyM, hs, hs, hs, 0, S.hy, hz));
   if(kind) body.add(mesh(G.box, bodyM, hs*.6, .3, hs*.6, 0, S.hy - hs/2 - .08, hz + .02));   // 목
@@ -345,6 +350,12 @@ function makeChick(colorIdx, ghost, kind){
   body.add(mesh(G.box, cheekM, .09, .05, .02, hs*.36, S.hy - .08, front - .01));
   body.add(mesh(G.box, beakM, .14, .1, .16, 0, S.hy - .05, front - .07));                   // 부리
   const top = S.hy + hs/2;
+  if(band){                                                                                  // 같이 달리기: 내 색 목도리
+    const bandM = mat(CHICK_COLORS[colorIdx || 0]);
+    body.add(mesh(G.box, mat(0x2b2340), hs + .1, .13, hs + .1, 0, S.hy - hs/2 - .03, hz));
+    body.add(mesh(G.box, bandM, hs + .12, .09, hs + .12, 0, S.hy - hs/2 - .03, hz));
+    body.add(mesh(G.box, bandM, .12, .2, .05, .1, S.hy - hs/2 - .15, front - .05));
+  }
   if(kind===0){                                                                              // 병아리: 작은 하트 볏
     body.add(mesh(G.box, combM, .11, .12, .12, -.06, top + .06, hz));
     body.add(mesh(G.box, combM, .11, .12, .12, .06, top + .06, hz));
@@ -362,7 +373,7 @@ function makeChick(colorIdx, ghost, kind){
     body.add(mesh(G.box, combM, .1, .14, .12, 0, top + .06, hz - .06));
     body.add(mesh(G.box, combM, .1, .1, .1, 0, top + .04, hz + .07));
     body.add(mesh(G.box, combM, .08, .12, .08, 0, S.hy - .2, front - .02));
-    const t = mesh(G.box, bodyM, .34, .3, .16, 0, S.by + .2, S.bw*.5 + .04); t.rotation.x = .5; body.add(t);
+    const t = mesh(G.box, mat(KC.tail), .34, .3, .16, 0, S.by + .2, S.bw*.5 + .04); t.rotation.x = .5; body.add(t);
   }
   [-1, 1].forEach(s => {                                                                     // 다리
     body.add(mesh(G.box, legM, .08, S.leg, .06, s*.13, S.leg/2 - .02, 0));
@@ -647,9 +658,10 @@ function resetGame(seed, colorIdx, startX, kind){
   SEED = seed || 1;
   for(const [, r] of rows) scene.remove(r.group);
   rows.clear(); particles.forEach(p => scene.remove(p.m)); particles = [];
-  scene.remove(chick); chick = makeChick(colorIdx || 0, false, kind == null ? myKind : kind); scene.add(chick);
+  scene.remove(chick); chick = makeChick(colorIdx || 0, false, kind == null ? myKind : kind, !!mp.code); scene.add(chick);
   Object.assign(player, {row:0, x:startX || 0, hop:null, dead:false, log:null, maxRow:0, startX:startX || 0, level:1, tubes:0, balloons:0, float:false, shield:0});
   if(levelFx){ camera.remove(levelFx.g); levelFx = null; }
+  removeEagle(); chick.visible = true;
   autoRow = -3; runCorn = 0; started = false; deadWhy = ''; lastCount = 99;
   chick.position.set(player.x, 0, 0); chick.rotation.set(0, 0, 0);          // 처음부터 앞을 봐요
   for(let i = -6; i < 0; i++) makeRow(i);
@@ -661,7 +673,7 @@ function toast(t){ const el = $('toast'); el.textContent = t; el.classList.remov
 
 /* ---------- 움직이기 ---------- */
 function hop(dx, dz){
-  if(!playing || player.dead || player.hop || T < 0) return;
+  if(!playing || player.dead || player.hop || T < 0 || eagle.state==='swoop') return;
   const toRow = player.row + dz;
   if(toRow < player.maxRow - 6 && dz < 0){ SFX.bump(); return; }
   const fromX = chick.position.x, baseX = player.log ? Math.round(fromX) : player.x;
@@ -681,7 +693,7 @@ function landed(){
   player.row = h.toRow; player.x = h.tx;
   chick.position.set(h.tx, 0, h.tz);
   if(player.row > player.maxRow){
-    player.maxRow = player.row; $('score').textContent = player.maxRow;
+    player.maxRow = player.row; $('score').textContent = player.maxRow; eagle.idle = 0;
     const L = levelOf(player.maxRow);
     if(L > player.level){ player.level = L; $('lvl').textContent = '⭐ 레벨 ' + L; showLevel(L); }
   }
@@ -769,15 +781,78 @@ function setFloat(on){
   } else chick.position.y = 0;
 }
 
+
+/* ---------- 🦅 한 자리에 오래 있으면 독수리가 와요 ---------- */
+function makeEagle(){
+  const g = new THREE.Group(), brown = M(0x6b4226), dark = M(0x4a2c18), white = M(0xfafafa), yel = M(0xffc21a);
+  g.add(mesh(G.box, brown, .7, .5, 1.2, 0, 0, 0));                       // 몸
+  g.add(mesh(G.box, white, .5, .46, .46, 0, .18, -.74));                 // 하얀 머리
+  g.add(mesh(G.box, yel, .2, .16, .26, 0, .1, -1.06));                   // 부리
+  g.add(mesh(G.box, dark, .08, .08, .03, -.15, .26, -.98));              // 눈
+  g.add(mesh(G.box, dark, .08, .08, .03, .15, .26, -.98));
+  g.add(mesh(G.box, white, .5, .12, .5, 0, .02, .82));                   // 꼬리
+  const wings = [-1, 1].map(s => {
+    const w = new THREE.Group(); w.position.set(s*.35, .1, 0);
+    w.add(mesh(G.box, brown, 1.3, .08, .8, s*.65, 0, 0));
+    w.add(mesh(G.box, dark, .9, .07, .55, s*1.5, 0, .08));
+    g.add(w); return w;
+  });
+  const claws = new THREE.Group();
+  [-1, 1].forEach(s => { claws.add(mesh(G.box, yel, .1, .3, .1, s*.16, -.38, -.05)); claws.add(mesh(G.box, yel, .2, .06, .22, s*.16, -.52, -.1)); });
+  g.add(claws);
+  g.userData = {wings, claws};
+  g.scale.setScalar(.75);
+  return g;
+}
+const eagle = {m:null, state:'none', t:0, a:0, idle:0};
+function eagleLimit(){ return Math.max(5, 10.5 - (player.level - 1) * .6); }   // 레벨 1은 10초 넘게 기다려줘요
+function removeEagle(){ if(eagle.m) scene.remove(eagle.m); Object.assign(eagle, {m:null, state:'none', t:0, idle:0}); }
+function updateEagle(dt, danger, warn){
+  if(eagle.state==='none' && warn && !player.dead){
+    eagle.m = makeEagle(); scene.add(eagle.m); eagle.state = 'circle'; eagle.t = 0; eagle.a = 0;
+    eagle.m.position.set(chick.position.x + 6, 10, chick.position.z - 4); SFX.screech();
+  }
+  if(!eagle.m) return;
+  const e = eagle.m, cx = chick.position.x, cz = chick.position.z;
+  eagle.t += dt;
+  const flap = Math.sin(eagle.t * (eagle.state==='circle' ? 7 : 14)) * .5;
+  e.userData.wings[0].rotation.z = flap; e.userData.wings[1].rotation.z = -flap;
+  if(eagle.state==='circle'){
+    if(!warn){ eagle.state = 'leave'; eagle.t = 0; return; }                // 앞으로 가면 날아가요
+    eagle.a += dt * 1.8;
+    const tx = cx + Math.cos(eagle.a) * 1.9, tz = cz + Math.sin(eagle.a) * 1.7, ty = 3.6;
+    const k = Math.min(1, dt * 3);
+    e.position.x += (tx - e.position.x) * k; e.position.y += (ty - e.position.y) * k; e.position.z += (tz - e.position.z) * k;
+    e.rotation.y = -eagle.a; e.rotation.z = -.35;
+    if(danger && !player.hop){ eagle.state = 'swoop'; eagle.t = 0; eagle.from = e.position.clone(); SFX.screech(); }
+  } else if(eagle.state==='swoop'){
+    const t = Math.min(1, eagle.t / .55), ease = t * t;
+    e.position.set(eagle.from.x + (cx - eagle.from.x) * ease, eagle.from.y + (1.15 - eagle.from.y) * ease, eagle.from.z + (cz - eagle.from.z) * ease);
+    e.rotation.set(-.5 * (1 - t), Math.atan2(-(cx - eagle.from.x), -(cz - eagle.from.z)), 0);
+    if(t >= 1){ eagle.state = 'carry'; eagle.t = 0; die('eagle'); }
+  } else if(eagle.state==='carry'){
+    e.position.y += dt * (3 + eagle.t * 6); e.position.z -= dt * 5;
+    e.rotation.x = -.35;
+    chick.position.set(e.position.x, e.position.y - 1.05, e.position.z);
+    chick.rotation.z = Math.sin(eagle.t * 12) * .3;
+    if(e.position.y > 14){ chick.visible = false; scene.remove(e); eagle.m = null; eagle.state = 'none'; }
+  } else if(eagle.state==='leave'){
+    if(warn && !player.dead){ eagle.state = 'circle'; eagle.t = 0; return; }   // 또 멈추면 다시 돌아와요
+    e.position.y += dt * 6; e.position.x += dt * 5; e.rotation.z = .3;
+    if(e.position.y > 14){ scene.remove(e); eagle.m = null; eagle.state = 'none'; }
+  }
+}
+
 /* ---------- 끝 ---------- */
 const WHY = {car:'🚗 빵빵! 자동차에 부딪혔어요', train:'🚂 칙칙폭폭! 기차가 지나갔어요', water:'🌊 풍덩! 물에 빠졌어요',
-  late:'🌪️ 너무 오래 쉬었어요! 바람에 날아갔어요', swept:'🌊 통나무를 타고 멀리 떠내려갔어요'};
+  late:'🌪️ 너무 오래 쉬었어요! 바람에 날아갔어요', eagle:'🦅 독수리가 채갔어요! 너무 오래 서 있었어요', swept:'🌊 통나무를 타고 멀리 떠내려갔어요'};
 function die(why){
   if(player.dead) return;
   player.dead = true; player.hop = null; deadWhy = why;
   if(why==='car'){ SFX.splat(); chick.scale.set(1.3, .18, 1.3); burst(chick.position, 0xfff3c4, 14); }
   else if(why==='train'){ SFX.splat(); burst(chick.position, 0xfff3c4, 18); chick.userData.fly = {vx:(rows.get(player.row) || {dir:1}).dir*14, vy:9}; }
   else if(why==='water' || why==='swept'){ SFX.splash(); burst(chick.position, 0x9fe3ff, 16); chick.userData.sink = true; }
+  else if(why==='eagle'){ SFX.screech(); burst(chick.position, 0xfff3c4, 10); if(player.float) setFloat(false); }
   else if(why==='late'){ SFX.wind(); chick.userData.fly = {vx:0, vy:12, spin:true}; }
   if(mp.code){ sendState(true); setTimeout(() => { if(!mp.finished){ pickWatch(0); show('spect'); } }, 1100); }
   else setTimeout(() => gameOver(why), 1100);
@@ -909,7 +984,7 @@ function handleRoom(room){
     if(p.pid===mp.pid) return;
     let g = ghosts.get(p.pid);
     if(!g){
-      const m = makeChick(p.c, true, p.k); const ns = nameSprite(p.name, CHICK_CSS[p.c]); if(+p.k===1) ns.position.y = 1.65; m.add(ns); m.rotation.y = 0; scene.add(m);
+      const m = makeChick(p.c, true, p.k, true); const ns = nameSprite(p.name, CHICK_CSS[p.c]); if(+p.k===1) ns.position.y = 1.65; m.add(ns); m.rotation.y = 0; scene.add(m);
       g = {mesh:m, row:0, x:[0, -2, 2, -4, 4, -1][p.c] || 0}; ghosts.set(p.pid, g);
       m.position.set(g.x, 0, 0);
     }
@@ -1045,12 +1120,16 @@ function frame(now){
     }
     if(player.shield > 0){ player.shield -= dt; chick.visible = player.shield <= 0 || Math.floor(player.shield * 12) % 2 === 0; }
     if(player.float && !player.hop){ chick.position.y = -.12 + Math.sin(blink * 3) * .05; }
-    if(started && T >= 0){
+    if((started || mp.code) && T >= 0){          // 같이 달리기는 출발 신호부터
       autoRow += dt * (.2 + Math.min(.6, (player.level - 1) * .06));
       if(autoRow < player.row - 4) autoRow = player.row - 4;
-      if(player.row < autoRow - 2.2 && !player.hop) die('late');
+      eagle.idle += dt;
+      const lim = eagleLimit();
+      const danger = eagle.idle > lim || player.row < autoRow - 2.2;
+      const warn = eagle.idle > lim - 3.2 || player.row < autoRow - 1;
+      updateEagle(dt, danger, warn);
     }
-  }
+  } else if(eagle.m && playing){ updateEagle(dt, false, false); }
   if(chick.userData.fly){
     const f = chick.userData.fly; chick.position.x += f.vx * dt; chick.position.y += f.vy * dt; f.vy -= 14 * dt;
     if(f.spin) chick.rotation.y += dt * 12; else chick.rotation.z += dt * 8;
