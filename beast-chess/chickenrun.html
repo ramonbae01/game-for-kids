@@ -805,7 +805,8 @@ function makeEagle(){
   return g;
 }
 const eagle = {m:null, state:'none', t:0, a:0, idle:0};
-function eagleLimit(){ return Math.max(5, 10.5 - (player.level - 1) * .6); }   // 레벨 1은 10초 넘게 기다려줘요
+function eagleLimit(){ return Math.max(2.5, 10 - (player.level - 1) * 1); }   // 레벨 1: 10초 → 레벨마다 1초씩 빨라져요 (최소 2.5초)
+function eagleWarn(){ return Math.min(3, eagleLimit() * .45); }               // 독수리가 빙빙 도는 경고 시간
 function removeEagle(){ if(eagle.m) scene.remove(eagle.m); Object.assign(eagle, {m:null, state:'none', t:0, idle:0}); }
 function updateEagle(dt, danger, warn){
   if(eagle.state==='none' && warn && !player.dead){
@@ -1126,7 +1127,7 @@ function frame(now){
       eagle.idle += dt;
       const lim = eagleLimit();
       const danger = eagle.idle > lim || player.row < autoRow - 2.2;
-      const warn = eagle.idle > lim - 3.2 || player.row < autoRow - 1;
+      const warn = eagle.idle > lim - eagleWarn() || player.row < autoRow - 1;
       updateEagle(dt, danger, warn);
     }
   } else if(eagle.m && playing){ updateEagle(dt, false, false); }
