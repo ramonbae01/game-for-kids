@@ -4,7 +4,7 @@
 class CityCar extends Car { constructor(t){ super(t); this.dim = DIMS[t]; this.input.hand = false; }
   set(x, z, yaw){ Object.assign(this, {x, z, yaw, vx:0, vz:0, vy:0, r:0, pitch:0, roll:0, pr:0, rr:0, i:0, steer:0, gear:1, rpm:900, shift:0, fwd:0, lat:0, air:0, hit:0, ax:0, ay:0, beta:0, revT:0, speed:0}); this.y = City.heightAt(x, z) + this.spec.cg; for(const w of this.w){ w.comp = 0; w.pk = null; } this.input.hand = true; for(let q = 0; q < 240; q++) this.step(1/240); this.vx = this.vz = this.r = 0; this.x = x; this.z = z; this.yaw = yaw; this.input.hand = false; } }
 CityCar.prototype.T = City.Ground;
-let kSteer = 0, me = null, mode = 'load', camMode = 0, shake = 0, W = null, sig = [], traffic = null, parked = null, people = null, dest = null, runT = 0, pen = 0, log = [], G = null, blink = 0, tNow = 0, away = 0, zoneT = 0, stopT = 99, lastE = null, lastS = 0, redHold = null, warnT = 0, hornT = 0, still = 0, wet0 = null;
+let kSteer = 0, manT = 0, me = null, mode = 'load', camMode = 0, shake = 0, W = null, sig = [], traffic = null, parked = null, people = null, dest = null, runT = 0, pen = 0, log = [], G = null, blink = 0, tNow = 0, away = 0, zoneT = 0, stopT = 99, lastE = null, lastS = 0, redHold = null, warnT = 0, hornT = 0, still = 0, wet0 = null;
 const NAMEDIR = {0:'직진', 1:'좌회전', 3:'우회전'};
 
 /* ---------- 길 안내 ---------- */
@@ -66,6 +66,7 @@ function carHit(o, h, v, sp){ smash(me, h, v, 0, o); if(v < .25 || tNow - (o.hit
 function chain(){ const free = [...traffic.cars.filter(c => c.free), ...parked.live].filter(c => Math.hypot(c.vx, c.vz) > .25); for(const a of free){ let b = boxOf(a); for(const o of [...traffic.cars, ...parked.live]){ if(o === a || Math.abs(o.x-a.x) > 7 || Math.abs(o.z-a.z) > 7) continue; const h = hitBox(b, boxOf(o)); if(!h) continue; const v = bump(a, o, h); if(!o.parked && !o.free){ o.free = true; o.crash = .01; } if(v > .7) smash(a, h, v, 0, o); b = boxOf(a); }
     for(const s of Solid.near(a.x, a.z)){ if(s.kind === 'car' && s.rig === a) continue; const h = hitBox(b, s); if(!h) continue; if(s.kind === 'car'){ const r = parked.wake(s.rig), v = bump(a, r, h); if(v > .7) smash(a, h, v, 0, r); } else { const v = bumpWall(a, h); if(v > .7) smash(a, h, v, s.kind !== 'wall'); } b = boxOf(a); } } }
 
+const L0 = () => LEVELS[opt.level];
 /* ---------- 신호와 교통 규칙 ---------- */
 function rules(dt){
   const at = City.locate(me.x, me.z, me.yaw); traffic.meAt = at && !at.wrong ? at : null; if(me.speed < .35) stopT = 0; else stopT += dt;
@@ -78,7 +79,9 @@ function rules(dt){
   if(me.speed > 17.5 && tNow - warnT > 4){ warnT = tNow; msg('🐢 너무 빨라요! 제한 속도 50', 2); }
   for(const p of people.list) if(p.jump > .4 && me.speed > 2 && tNow - (people.t || -9) > 4){ people.t = tNow; fault(20, '보행자를 먼저 보내요!', '🚸'); }
   /* 길을 벗어나면 다시 찾기 */
-  follow(me); if(G.d > 5.2 || (G.s > G.len - 1 && G.d > 4)){ G.off = (G.off || 0) + dt; if(G.off > .8 && at && !at.wrong){ const g = plan(at.e, clamp(at.s, 0, at.e.len), at.o); if(g){ G = g; msg('🧭 새 길을 찾았어요', 1.6); } } } else G.off = 0;
+  follow(me); if(manT > 0 && L0().assist && at && !at.wrong){ const p = City.along(G.P, G.s), l = Math.hypot(p[2], p[3]) || 1, fx = Math.sin(me.yaw), fz = Math.cos(me.yaw);      // 쉬움: 직접 꺾은 쪽으로 바로 새 길
+    if((p[2]*fx + p[3]*fz)/l < .75 && at.e.dx*fx + at.e.dz*fz > .75 && G.from !== at.e){ const g = plan(at.e, clamp(at.s, 0, at.e.len), at.o); if(g){ G = g; G.from = at.e; manT = 0; msg('🧭 새 길을 찾았어요', 1.6); } } }
+  if(G.d > 5.2 || (G.s > G.len - 1 && G.d > 4)){ G.off = (G.off || 0) + dt; if(G.off > .8 && at && !at.wrong){ const g = plan(at.e, clamp(at.s, 0, at.e.len), at.o); if(g){ G = g; msg('🧭 새 길을 찾았어요', 1.6); } } } else G.off = 0;
   const q = City.at(dest.e, dest.s, dest.o), rx = me.x-q[0], rz = me.z-q[1], al = Math.abs(rx*dest.e.dx + rz*dest.e.dz), la = Math.abs(rx*dest.e.rx + rz*dest.e.rz); if(al < 6.5 && la < 2.5){ if(me.speed < .5) zoneT += dt; else { zoneT = 0; if(tNow - warnT > 2){ warnT = tNow; msg('🅿️ 여기에 멈춰요!', 1.6); } } if(zoneT > .5){ mode = 'done'; big('🎉 도착!'); fanfare(true); setTimeout(() => { if(mode === 'done') finish(true); }, 1900); } } else zoneT = 0;
   /* 가속을 밟아도 못 움직이면 (어딘가에 끼었으면) 도로로 돌려놓아요 */
   still = me.speed < .8 && (ctl.gas || keys.ArrowUp || keys.KeyW) && !ctl.brake && !keys.ArrowDown && ahead(me, 0) > 4 || G.off > 1.5 && me.speed < 2 ? still + dt : Math.max(0, still - dt*3); if(still > 4){ still = 0; rescue(me); msg('↺ 도로로 돌아왔어요', 1.8); }
@@ -90,8 +93,8 @@ function driveCity(dt){
   const c = me, k = (keys.ArrowLeft || keys.KeyA ? 1 : 0) - (keys.ArrowRight || keys.KeyD ? 1 : 0); kSteer += clamp(k - kSteer, -dt*5, dt*5); let steer = ctl.steer || kSteer, gas = Math.max(ctl.gas, keys.ArrowUp || keys.KeyW ? 1 : 0), brake = Math.max(ctl.brake, keys.ArrowDown || keys.KeyS ? 1 : 0); const L = LEVELS[opt.level], mu = Sky.mu; gas *= .46;
   if(mode !== 'drive'){ gas = 0; brake = 1; if(c.speed < .3){ c.input.hand = true; brake = 0; } } else c.input.hand = !!keys.Space;
   if(L.assist && mode === 'drive' && c.fwd > -.5 && !(brake && c.fwd < .8)){                 // 쉬움: 핸들이 안내선을 따라가요
-    const u = Math.max(0, c.fwd), P = City.along(G.P, Math.min(G.len, G.s + 3.6 + u*.55)), l = Math.hypot(P[2], P[3]) || 1, side = -steer*1.7, tx = P[0] - P[3]/l*side*1, tz = P[1] + P[2]/l*side, bx = c.x - Math.sin(c.yaw)*c.spec.b, bz = c.z - Math.cos(c.yaw)*c.spec.b, [x, z] = toLocal(c, tx-bx, tz-bz), B = c.spec.a + c.spec.b, need = Math.atan2(2*B*x, x*x + z*z), mx = Math.min(.56, B*11.5/Math.max(u*u, 1) + .085); if(G.d < 7) steer = clamp(need*1.1/mx, -1, 1);
-    let lim = L.limit*(mu < .6 ? .65 : 1); const t = G.man.find(m => m.s + m.L*.85 > G.s && (m.t === 1 || m.t === 3)); if(t) lim = Math.min(lim, Math.sqrt((mu < .6 ? 3.6 : 5.2)**2 + 2*1.5*mu*Math.max(0, t.s - G.s))); lim = Math.min(lim, Math.sqrt(2*1.7*mu*Math.max(0, G.len - G.s - .4)) + (G.len - G.s > 1.5 ? .7 : -.4)); lim = Math.max(lim, .02); c.assist.limit = lim; if(u > lim + .5 && !brake){ gas = 0; brake = clamp((u - lim)*.22, 0, .8); }
+    const u = Math.max(0, c.fwd), P = City.along(G.P, Math.min(G.len, G.s + 3.6 + u*.55)), l = Math.hypot(P[2], P[3]) || 1, side = -clamp(steer, -.5, .5)*1.7, tx = P[0] - P[3]/l*side*1, tz = P[1] + P[2]/l*side, bx = c.x - Math.sin(c.yaw)*c.spec.b, bz = c.z - Math.cos(c.yaw)*c.spec.b, [x, z] = toLocal(c, tx-bx, tz-bz), B = c.spec.a + c.spec.b, need = Math.atan2(2*B*x, x*x + z*z), mx = Math.min(.56, B*11.5/Math.max(u*u, 1) + .085); own = smooth(.3, .65, Math.abs(steer)); manT = own > .5 ? 1.6 : manT - dt; if(G.d < 7) steer = lerp(clamp(need*1.1/mx, -1, 1), steer, own);      // 핸들을 크게 돌리면 내가 운전해요 (그동안은 천천히)
+    let lim = L.limit*(mu < .6 ? .65 : 1); const t = G.man.find(m => m.s + m.L*.85 > G.s && (m.t === 1 || m.t === 3)); if(t) lim = Math.min(lim, Math.sqrt((mu < .6 ? 3.6 : 5.2)**2 + 2*1.5*mu*Math.max(0, t.s - G.s))); lim = Math.min(lim, Math.sqrt(2*1.7*mu*Math.max(0, G.len - G.s - .4)) + (G.len - G.s > 1.5 ? .7 : -.4)); lim = lerp(lim, Math.min(lim, mu < .6 ? 3.6 : 5.4), own); lim = Math.max(lim, .02); c.assist.limit = lim; if(u > lim + .5 && !brake){ gas = 0; brake = clamp((u - lim)*.22, 0, .8); }
     const f = ahead(c, u); if(G.len - G.s < .8 || f < .9){ gas = 0; brake = 1; } if(f < u*u/(2*6.5*mu) + 1.2 && u > 1){ gas = 0; brake = 1; if(tNow - warnT > 2.5){ warnT = tNow; msg('⚠️ 앞차 조심!', 1.3); } }
   } else c.assist.limit = L.limit;
   Object.assign(c.input, {steer, gas:brake > .1 ? 0 : gas, brake});
@@ -175,7 +178,7 @@ const horn = c => { if(Math.hypot(c.x-me.x, c.z-me.z) < 30){ beep(415, .35, .10,
 /* ---------- 매 프레임 ---------- */
 let last = 0, fAvg = 16, fN = 0;
 function frame(now){
-  requestAnimationFrame(frame); const raw = now - last, dt = Math.min(.05, raw/1000); last = now; if(dt <= 0) return; WX.time.value = now/1000 % 1000;
+  requestAnimationFrame(frame); const raw = now - last, dt = Math.min(.05, raw/1000); last = now; if(dt <= 0) return; steerStep(dt, me ? me.input.steer : 0); WX.time.value = now/1000 % 1000;
   if(mode !== 'pause'){ tick(dt); particles(dt); cam(dt); draw(dt); if(mode !== 'menu'){ hud(dt); sound(me, true); } } extraSound(dt); render();
   if(raw < 200 && !QS.has('hq')){ fAvg += (raw - fAvg)*.05; if(++fN > 80){ if(fAvg > 25){ if(qual < RATIOS.length-1 && RATIOS[qual] > 1.2){ qual++; resize(); } else if(mirror){ mirror = false; } else if(sun.shadow.mapSize.x > 1024){ sun.shadow.mapSize.set(1024, 1024); if(sun.shadow.map){ sun.shadow.map.dispose(); sun.shadow.map = null; } renderer.shadowMap.type = THREE.PCFShadowMap; } else if(qual < RATIOS.length-1){ qual++; resize(); } } fN = 0; } }
 }

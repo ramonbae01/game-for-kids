@@ -9,7 +9,7 @@ const TYPES = Object.keys(CARS), QS = new URLSearchParams(location.search), FIRS
 const rcOpt = load('rc_opt'), opt = Object.assign({car:CARS[rcOpt.car] ? rcOpt.car : 'sonata', cc:rcOpt.cc || {}, level:0, wx:0, dest:-1, sound:rcOpt.sound !== false}, load('ct_opt')); if(!CARS[opt.car]) opt.car = 'sonata';
 const colorOf = t => PAINTS[opt.cc[t]] ? opt.cc[t] : FIRST[t], saveOpt = () => store.set('ct_opt', JSON.stringify(opt));
 const LEVELS = [
-  {name:'쉬움', icon:'🐣', desc:'핸들은 길을 따라 저절로! 신호를 잘 보고 멈춰요', lose:100, cars:16, limit:11, assist:true, esc:1.4},
+  {name:'쉬움', icon:'🐣', desc:'저절로 길을 따라가요. 크게 돌리면 내가 운전!', lose:100, cars:16, limit:11, assist:true, esc:1.4},
   {name:'보통', icon:'🚗', desc:'핸들도 직접 돌려요. 감점 60점이면 게임 오버', lose:60, cars:22, limit:17, esc:1.2},
   {name:'어려움', icon:'🔥', desc:'차가 많아요. 감점 40점이면 게임 오버', lose:40, cars:30, limit:0, esc:.7}];
 const SKIES = [['☀️','맑음'],['🌧️','비'],['❄️','눈'],['🌦️','바뀌는 날씨']];

@@ -3,6 +3,7 @@ package kr.family.beastchess;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.PendingIntent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
 import android.provider.Settings;
@@ -135,12 +136,23 @@ public class MainActivity extends Activity {
         });
         web.addJavascriptInterface(new NetBridge(), "AndroidNet");
         web.addJavascriptInterface(new UpdateBridge(), "AndroidUpdate");
+        web.addJavascriptInterface(new ScreenBridge(), "AndroidScreen");
         current = this;
         setContentView(web);
         hideSystemBars();
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl(START_URL);
+    }
+
+    /** 폰을 기울여서 운전하는 동안 화면이 저절로 돌아가지 않게 */
+    private class ScreenBridge {
+        @JavascriptInterface
+        public void lock(boolean on) {
+            runOnUiThread(() -> setRequestedOrientation(on
+                    ? ActivityInfo.SCREEN_ORIENTATION_LOCKED
+                    : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
+        }
     }
 
     /** 화면 위아래 막대를 숨겨서 체스판을 크게 */

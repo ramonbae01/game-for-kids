@@ -158,7 +158,7 @@ window.__androidBack = () => { if($('lobby').classList.contains('show')) $('bLob
 /* ---------- 매 프레임 ---------- */
 let last = performance.now(), fAvg = 16, fN = 0;
 function frame(now){
-  requestAnimationFrame(frame); const raw = now - last, dt = Math.min(.05, raw/1000); last = now; if(dt <= 0) return;
+  requestAnimationFrame(frame); const raw = now - last, dt = Math.min(.05, raw/1000); last = now; if(dt <= 0) return; steerStep(dt, me ? me.input.steer : 0);
   if(mp.on){ const r = Math.min(raw/1000, .6), n = Math.ceil(r/.05); for(let q = 0; q < n; q++) tick(r/n); } else tick(dt);
   if(mode !== 'pause'){ if(mode !== 'menu') for(const c of cars) syncCar(c, dt); particles(dt); cam(dt, now); }
   if(me && mode !== 'menu'){ hud(dt); sound((mp.on && mp.watch) || me, mode !== 'pause'); }

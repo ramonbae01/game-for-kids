@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>그랑프리 레이싱</title>
 <style>
-:root{--y:#ffd23f;--d:rgba(12,16,23,.82);--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--sb:env(safe-area-inset-bottom);--st:env(safe-area-inset-top)}
+:root{--wh:clamp(138px,46vmin,240px);--y:#ffd23f;--d:rgba(12,16,23,.82);--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--sb:env(safe-area-inset-bottom);--st:env(safe-area-inset-top)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#8fb3d6;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;font-family:'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR','Noto Sans CJK KR',sans-serif}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -21,8 +21,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 #msg{position:fixed;left:50%;top:32%;transform:translateX(-50%);font-size:clamp(20px,5.4vmin,32px);font-weight:900;text-shadow:0 2px 8px #000,0 0 3px #000;white-space:nowrap;z-index:4;pointer-events:none}
 .big{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(0);font-size:clamp(76px,25vmin,180px);font-weight:900;font-style:italic;color:var(--y);text-shadow:0 5px 0 #7a4b00,0 10px 30px rgba(0,0,0,.55);white-space:nowrap;pointer-events:none;z-index:5}
 .big.small{font-size:clamp(40px,12vmin,84px)}.big.go{animation:bg 1s ease-out both}@keyframes bg{0%{transform:translate(-50%,-50%) scale(2);opacity:0}20%{transform:translate(-50%,-50%) scale(1);opacity:1}75%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-50%) scale(.7);opacity:0}}
-#pad{left:calc(14px + var(--sl));bottom:calc(16px + var(--sb));width:min(37vw,280px);height:clamp(84px,24vmin,124px);border-radius:999px;background:rgba(12,16,23,.45);border:2px solid rgba(255,255,255,.35);align-items:center;justify-content:space-between;padding:0 14px;font-size:clamp(26px,8vmin,42px);touch-action:none}
-#pad span{opacity:.9;pointer-events:none}#knob{position:absolute;left:50%;top:50%;width:clamp(52px,15vmin,76px);height:clamp(52px,15vmin,76px);margin:calc(clamp(52px,15vmin,76px)/-2);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#b9c2cc);box-shadow:0 4px 12px rgba(0,0,0,.5);pointer-events:none}
+#pad{left:calc(12px + var(--sl));bottom:calc(12px + var(--sb));width:var(--wh);height:var(--wh);border-radius:50%;touch-action:none;filter:drop-shadow(0 5px 9px rgba(0,0,0,.5));opacity:.93}#pad.on{opacity:1}#pad svg{width:100%;height:100%;display:block;pointer-events:none;will-change:transform}
+.go-b.cm{flex:0 1 auto;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;padding:6px 11px;white-space:nowrap;min-height:44px}.cm i{width:28px;height:28px;flex:none}.cm svg{width:100%;height:100%;display:block}.cm *{pointer-events:none}#pause .cm{flex:1;font-size:17px}
+#bFriends{white-space:nowrap;font-size:clamp(14px,4.1vw,18px);padding-left:4px;padding-right:4px}
+#toast{position:fixed;left:50%;top:calc(14px + var(--st));transform:translate(-50%,-90px);max-width:92vw;background:#101820;border:2px solid var(--y);border-radius:14px;padding:10px 16px;font-size:16px;font-weight:800;text-align:center;z-index:60;transition:transform .25s;pointer-events:none;visibility:hidden}#toast.show{transform:translate(-50%,0);visibility:visible}
 #ped{right:calc(12px + var(--sr));bottom:calc(14px + var(--sb));gap:10px;align-items:flex-end}
 #ped button{width:clamp(62px,17vmin,96px);height:clamp(78px,22vmin,124px);border-radius:20px;font-weight:900;font-size:clamp(14px,3.8vmin,20px);background:linear-gradient(#d23b32,#8f1a14);border:2px solid rgba(255,255,255,.4);box-shadow:0 6px 0 rgba(0,0,0,.4);opacity:.92}
 #ped #bGas{background:linear-gradient(#35b45c,#157034);height:clamp(98px,28vmin,156px)}#ped #bHand{background:linear-gradient(#f0a52a,#a96504);height:clamp(60px,16vmin,90px)}#ped button.on{transform:translateY(5px);box-shadow:none;filter:brightness(1.25)}
@@ -46,8 +48,8 @@ input{font:inherit;font-weight:800;flex:1;min-width:0;padding:11px 12px;border-r
 .list i,#rk i{width:15px;height:15px;border-radius:50%;border:2px solid #fff;display:inline-block;flex:none}#roomCode{font-size:34px;color:var(--y);letter-spacing:4px;vertical-align:middle}.note{min-height:20px;margin-top:8px;font-size:15px}
 #rk{margin-top:4px;font-size:14px;font-weight:800;text-shadow:0 1px 4px #000}#rk .me{color:var(--y)}#rk i{width:10px;height:10px;border-width:1px;margin-right:3px}
 #spect{position:fixed;left:50%;bottom:calc(18px + var(--sb));transform:translateX(-50%);display:none;align-items:center;gap:10px;background:var(--d);border-radius:18px;padding:10px 14px;z-index:6;white-space:nowrap}#spect.show{display:flex}#spect .go-b{padding:11px 14px;font-size:16px}.racing.watch .ctl{display:none}
-@media (orientation:portrait){#menu{align-items:flex-end;justify-content:center}#menu .card{width:100%;max-width:520px}#cStat{display:none}#gaugeBox{left:calc(12px + var(--sl));top:calc(128px + var(--st));transform:none}#pad{width:42vw}#ped{gap:6px}#ped button{width:15vw}}
-@media (orientation:landscape) and (max-height:430px){.card{padding:10px 14px}.card h1{font-size:22px}#rec,#lDesc{font-size:12.5px;margin-top:4px}.row{margin-top:6px}#colors,#levels{margin-top:7px}#colors{gap:10px;padding:0 6px}#levels button{padding:8px 2px}.go-b{padding:8px 6px;font-size:16px}#cStat{display:none}.st{margin-top:2px;font-size:12px}.ar,.ib{width:40px;height:40px}#cDesc{font-size:12.5px}}
+@media (orientation:portrait){#menu{align-items:flex-end;justify-content:center}#menu .card{width:100%;max-width:520px}#cStat{display:none}#gaugeBox{left:calc(12px + var(--sl));top:calc(128px + var(--st));transform:none}:root{--wh:min(42vw,240px)}#ped{gap:6px}#ped button{width:15vw}}
+@media (orientation:landscape) and (max-height:430px){.go-b.cm{min-height:0;padding:4px 9px;font-size:13px}.cm i{width:24px;height:24px}.card{padding:10px 14px}.card h1{font-size:22px}#rec,#lDesc{font-size:12.5px;margin-top:4px}.row{margin-top:6px}#colors,#levels{margin-top:7px}#colors{gap:10px;padding:0 6px}#levels button{padding:8px 2px}.go-b{padding:8px 6px;font-size:16px}#cStat{display:none}.st{margin-top:2px;font-size:12px}.ar,.ib{width:40px;height:40px}#cDesc{font-size:12.5px}}
 </style>
 </head>
 <body>
@@ -55,16 +57,16 @@ input{font:inherit;font-weight:800;flex:1;min-width:0;padding:11px 12px;border-r
 <div class="hud" id="tl"><div id="pos">1</div><div id="lap"></div><div id="time"></div><div id="lapt"></div></div>
 <div class="hud" id="tr"><div><button class="ib" id="bReset" aria-label="도로로 돌아가기">↺</button><button class="ib" id="bCam" aria-label="보는 위치 바꾸기">🎥</button><button class="ib" id="bPause" aria-label="잠깐 멈춤">⏸</button></div><canvas id="map" width="300" height="300"></canvas><div id="rk"></div></div>
 <div class="hud" id="gaugeBox"><canvas id="gauge" width="260" height="260"></canvas></div>
-<div class="ctl" id="pad"><span>◀</span><span>▶</span><div id="knob"></div></div>
+<div class="ctl" id="pad"></div>
 <div class="ctl" id="ped"><button id="bHand">드리<br>프트</button><button id="bBrake">브레<br>이크</button><button id="bGas">가속</button></div>
 <div id="msg"></div><div class="big" id="big"></div>
 <div class="panel" id="menu"><div class="card" id="menuCard">
   <div class="head"><h1>그랑프리 레이싱</h1><div style="flex:none"><button class="ib" id="bSnd" aria-label="소리">🔊</button><button class="ib" id="bHome" aria-label="게임 고르기">🎮</button></div></div>
   <div class="row"><button class="ar" id="cPrev" aria-label="이전 차">◀</button><div class="mid"><div id="cName"></div><div id="cDesc"></div></div><button class="ar" id="cNext" aria-label="다음 차">▶</button></div>
   <div id="cStat"></div><div id="colors"></div><div id="levels"></div><div id="lDesc"></div>
-  <div class="row"><button class="go-b" id="bRace">🏁 경주하기</button><button class="go-b b" id="bTrial">⏱️ 기록 재기</button></div><div class="row"><button class="go-b p" id="bFriends">👥 친구와 같이 레이싱</button></div><div id="rec"></div>
+  <div class="row"><button class="go-b" id="bRace">🏁 경주하기</button><button class="go-b b" id="bTrial">⏱️ 기록 재기</button></div><div class="row"><button class="go-b g cm"></button><button class="go-b p" id="bFriends">👥 친구와 같이 레이싱</button></div><div id="rec"></div>
 </div></div>
-<div class="panel c" id="pause"><div class="card"><h2 id="pTitle">잠깐 멈춤</h2><div class="row"><button class="go-b" id="bResume">▶ 계속하기</button></div><div class="row"><button class="go-b g" id="bSnd2">🔊</button><button class="go-b g" id="bQuit">메뉴로</button></div></div></div>
+<div class="panel c" id="pause"><div class="card"><h2 id="pTitle">잠깐 멈춤</h2><div class="row"><button class="go-b" id="bResume">▶ 계속하기</button></div><div class="row"><button class="go-b g cm"></button></div><div class="row"><button class="go-b g" id="bSnd2">🔊</button><button class="go-b g" id="bQuit">메뉴로</button></div></div></div>
 <div class="panel c" id="results"><div class="card"><h2 id="rTitle"></h2><div id="rList"></div><div id="rBest"></div><div class="row"><button class="go-b" id="bAgain">🔄 한 번 더</button><button class="go-b g" id="bMenu">메뉴로</button></div></div></div>
 <div class="panel c" id="lobby"><div class="card"><h2>👥 친구와 같이 레이싱</h2>
   <div class="row"><label for="nick">내 이름</label><input id="nick" maxlength="8" autocomplete="off"></div>
