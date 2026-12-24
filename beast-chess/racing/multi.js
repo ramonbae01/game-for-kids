@@ -74,7 +74,7 @@ function onRoom(r){
   syncFriends(r); mpEnd(r);
 }
 const tagOf = name => { const t = tex(256, 64, g => { g.font = '900 36px "Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = Math.min(250, g.measureText(name).width + 34); g.fillStyle = 'rgba(10,14,20,.72)'; g.beginPath(); g.rect(128 - w/2, 6, w, 52); g.fill(); g.fillStyle = '#fff'; g.fillText(name, 128, 34, 236); }, false);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({map:t, sizeAttenuation:false, depthWrite:false, fog:false, toneMapped:false})); s.scale.set(.19, .0475, 1); s.position.y = 2.15; s.renderOrder = 5; return s; };
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({map:t, sizeAttenuation:false, depthWrite:false, fog:false, toneMapped:false})); s.scale.set(.19, .0475, 1); s.position.y = 2.35; s.renderOrder = 5; return s; };
 function startMulti(r){
   mp.on = true; mp.over = false; mp.watch = null; trial = false; clearCars(); audioOn(); const L = LEVELS[opt.level];
   me = addCar(opt.car, opt.color, 7, '나'); me.pid = mp.pid; me.assist = {limit:L.limit, esc:L.esc}; me.lap0 = 0; putOnGrid(me, Math.max(0, r.grid.indexOf(mp.pid)));
@@ -84,13 +84,13 @@ function syncFriends(r){
   for(const p of r.players){
     const slot = r.grid.indexOf(p.pid); if(p.pid === mp.pid || slot < 0) continue; const same = p.round === mp.round, fin = same && p.f > 0; let c = cars.find(q => q.pid === p.pid);
     if(p.age > 20000 && !fin){ if(c) dropCar(c); continue; }
-    if(!c){ c = addCar(TYPES[p.k] || 'sport', PAINTS[p.c] ? p.c : 0, [3,12,8,21,16,5][slot], p.name); c.pid = p.pid; c.rem = {rt:-1e9, g:0, rel:0, v:0, q:.8, eg:null, ev:0}; c.assist = {limit:0, esc:1.4}; c.mdl.add(tagOf(p.name)); putOnGrid(c, slot); }
+    if(!c){ c = addCar(TYPES[p.k] || TYPES[0], PAINTS[p.c] ? p.c : 0, [3,12,8,21,16,5][slot], p.name); c.pid = p.pid; c.rem = {rt:-1e9, g:0, rel:0, v:0, q:.8, eg:null, ev:0}; c.assist = {limit:0, esc:1.4}; c.mdl.add(tagOf(p.name)); putOnGrid(c, slot); }
     if(!same) continue; if(fin && !c.done){ c.done = p.f; if(c !== me && mode !== 'count') msg(`🏁 ${p.name} 완주!`, 2); }
     c.best = p.b || null; const n = c.rem; if(p.rt > n.rt){ n.rt = p.rt; n.g = p.g; n.v = p.v; n.rel = p.d - Track.line[Track.at(Math.round(p.g))]; if(p.rt > 5000) n.q += (clamp(p.v/Track.v[Track.at(Math.round(p.g))], .5, 1) - n.q)*.2; n.fresh = true; }
   }
   for(const c of cars.slice()) if(c.rem && !r.players.some(p => p.pid === c.pid)) dropCar(c);
 }
-function dropCar(c){ scene.remove(c.mdl); cars.splice(cars.indexOf(c), 1); msg(`${c.name} 친구가 나갔어요`, 2); if(mp.watch === c) mp.watch = null; }
+function dropCar(c){ removeCar(c); cars.splice(cars.indexOf(c), 1); msg(`${c.name} 친구가 나갔어요`, 2); if(mp.watch === c) mp.watch = null; }
 /* 받은 소식은 조금 옛날 것이라, 지금쯤 어디 있을지 길 모양을 보고 짐작해요 */
 function advance(n, dt){ const goal = Track.v[Track.at(Math.round(n.eg))]*n.q; if(n.ev > 1.5 || raceT < 3) n.ev = Math.max(0, n.ev + clamp(goal - n.ev, -9*dt, 5*dt)); n.eg += n.ev*dt/Track.step; }
 function followFriend(c, dt){

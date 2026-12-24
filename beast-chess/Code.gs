@@ -350,7 +350,7 @@ function cr_(a, p) {
 function rcRoom_(code) { var s = cache_().get('rc_' + code); return s ? JSON.parse(s) : null; }
 function rcPut_(r) { r.t = Date.now(); cache_().put('rc_' + r.code, JSON.stringify(r), TTL_); }
 function rcInt_(v, n) { v = Math.floor(Number(v) || 0); return v >= 0 && v < n ? v : 0; }
-function rcPlayer_(p) { return { pid: String(p.pid).slice(0, 40), name: cleanName_(p.name), k: rcInt_(p.k, 3), c: rcInt_(p.c, 8), l: rcInt_(p.l, 3) }; }
+function rcPlayer_(p) { return { pid: String(p.pid).slice(0, 40), name: cleanName_(p.name), k: rcInt_(p.k, 6), c: rcInt_(p.c, 8), l: rcInt_(p.l, 3) }; }
 function rcTouch_(code, p) {
   var n = function (v) { v = Number(v); return isFinite(v) ? v : 0; };
   cache_().put('rcp_' + code + '_' + String(p.pid), JSON.stringify({ round: n(p.round), rt: n(p.rt), g: n(p.g), d: n(p.d), v: n(p.v), f: n(p.f), b: n(p.b), t: Date.now() }), TTL_);
