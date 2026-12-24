@@ -35,6 +35,8 @@ IMGS = {}       # 사진 말
 CR_ROOMS = {}   # 치킨런 여럿이 달리기 방
 CR_STATE = {}   # (방, pid) → 위치
 CR_MAX = 6
+RC_ROOMS = {}   # 친구와 같이 레이싱 방
+RC_STATE = {}   # (방, pid) → 달리는 상태
 ONLINE_SEC = 25
 CH_SEC = 45
 ROOM_TTL = 6 * 3600
@@ -251,6 +253,8 @@ def handle(a, p):
         if s is not None:
             return s
         c = chicken_race(a, p)
+        if c is None:
+            c = car_race(a, p)
         if c is not None:
             return c
 
@@ -626,6 +630,90 @@ def chicken_race(a, p):
                 r['host'] = r['players'][0]['pid']
             return {'ok': True}
     return None
+
+
+# ---------------------------------------------------------------- 🏎️ 친구와 같이 레이싱
+def rc_num(v):
+    try:
+        v = float(v or 0)
+    except (TypeError, ValueError):
+        return 0
+    return v if abs(v) < 1e12 else 0
+
+
+def rc_player(p):
+    pick = lambda v, n: int(rc_num(v)) if 0 <= rc_num(v) < n else 0
+    return {'pid': str(p.get('pid', ''))[:40], 'name': clean_name(p.get('name')), 'k': pick(p.get('k'), 3), 'c': pick(p.get('c'), 8), 'l': pick(p.get('l'), 3)}
+
+
+def rc_touch(code, pid, p):
+    RC_STATE[(code, pid)] = dict({k: rc_num(p.get(k)) for k in ('round', 'rt', 'g', 'd', 'v', 'f', 'b')}, t=time.time() * 1000)
+
+
+def rc_view(r):
+    now = time.time() * 1000
+    out = {k: r[k] for k in ('code', 'host', 'status', 'round', 'startAt', 'grid')}
+    out['now'] = now
+    out['players'] = []
+    for pl in r['players']:
+        st = dict(RC_STATE.get((r['code'], pl['pid']), {'round': 0}))
+        st['age'] = now - st.pop('t', 0)
+        out['players'].append(dict(st, **pl))
+    return out
+
+
+def car_race(a, p):
+    pid = str(p.get('pid', ''))[:40]
+    if a == 'rcList':
+        return {'rooms': [{'code': r['code'], 'name': r['players'][0]['name'], 'n': len(r['players']), 'racing': r['status'] == 'racing'}
+                          for r in RC_ROOMS.values() if len(r['players']) < CR_MAX and time.time() - r['t'] < 900][::-1]}
+    if a == 'rcCreate':
+        while True:
+            code = str(random.randint(1000, 9999))
+            if code not in RC_ROOMS:
+                break
+        r = RC_ROOMS[code] = {'code': code, 'host': pid, 'status': 'lobby', 'round': 0, 'startAt': 0, 'grid': [], 'players': [rc_player(p)], 't': time.time()}
+        rc_touch(code, pid, {})
+        return {'room': rc_view(r)}
+    if a not in ('rcJoin', 'rcStart', 'rcState', 'rcLeave'):
+        return None
+    r = RC_ROOMS.get(str(p.get('code', '')))
+    if not r:
+        if a == 'rcLeave':
+            return {'ok': True}
+        raise ApiError('그 번호의 방을 찾을 수 없어요' if a == 'rcJoin' else '방이 사라졌어요')
+    pids = [x['pid'] for x in r['players']]
+    if a == 'rcJoin':
+        if pid in pids:
+            r['players'][pids.index(pid)] = rc_player(p)
+        elif len(pids) >= CR_MAX:
+            raise ApiError('방이 꽉 찼어요 (최대 %d명)' % CR_MAX)
+        else:
+            r['players'].append(rc_player(p))
+        r['t'] = time.time()
+        rc_touch(r['code'], pid, {})
+    elif a == 'rcStart':
+        here = [x['pid'] for x in rc_view(r)['players'] if x['age'] < 15000 or x['pid'] == pid]
+        if pid not in here:
+            raise ApiError('방에서 나왔어요')
+        if r['host'] != pid and r['host'] in here:
+            raise ApiError('방장만 출발시킬 수 있어요')
+        if len(here) < 2:
+            raise ApiError('친구가 들어와야 출발할 수 있어요')
+        if r['status'] != 'racing' or time.time() * 1000 > r['startAt']:
+            r.update(host=pid, status='racing', round=r['round'] + 1, startAt=time.time() * 1000 + 7500, grid=here, t=time.time())
+    elif a == 'rcState':
+        if pid in pids:
+            rc_touch(r['code'], pid, p)
+    else:
+        r['players'] = [x for x in r['players'] if x['pid'] != pid]
+        RC_STATE.pop((r['code'], pid), None)
+        if not r['players']:
+            RC_ROOMS.pop(r['code'], None)
+        elif r['host'] == pid:
+            r['host'] = r['players'][0]['pid']
+        return {'ok': True}
+    return {'room': rc_view(r)}
 
 
 if __name__ == '__main__':

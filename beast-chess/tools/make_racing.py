@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 rd = lambda *p: open(os.path.join(HERE, *p), encoding='utf-8').read()
 page = rd('racing', 'page.html')
 assert page.count('<!--SCRIPTS-->') == 1
-game = '\n'.join(rd('racing', f) for f in ('physics.js', 'models.js', 'world.js', 'main.js'))
+game = '\n'.join(rd('racing', f) for f in ('physics.js', 'models.js', 'world.js', 'main.js', 'multi.js'))
 three = rd('lib', 'three.min.js').replace('</script>', '<\\/script>')
 out = page.replace('<!--SCRIPTS-->', '<script>/* three.js r149 (MIT) */\n' + three + '\n</script>\n<script>\n' + game + '\n</script>')
 open(os.path.join(HERE, 'racing.html'), 'w', encoding='utf-8').write(out)

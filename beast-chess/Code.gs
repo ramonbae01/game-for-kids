@@ -238,7 +238,7 @@ function handle_(a, p) {
   }
   var s = social_(a, p);
   if (s) return s;
-  var c = cr_(a, p);
+  var c = cr_(a, p) || rc_(a, p);
   if (c) return c;
   throw new Error('알 수 없는 요청: ' + a);
 }
@@ -341,6 +341,81 @@ function cr_(a, p) {
       });
   }
   return null;
+}
+
+/* =========================================================
+   🏎️ 친구와 같이 레이싱 (최대 6명)
+   - 방 정보: rc_<번호>   - 각자 달리는 상태: rcp_<번호>_<pid>
+   ========================================================= */
+function rcRoom_(code) { var s = cache_().get('rc_' + code); return s ? JSON.parse(s) : null; }
+function rcPut_(r) { r.t = Date.now(); cache_().put('rc_' + r.code, JSON.stringify(r), TTL_); }
+function rcInt_(v, n) { v = Math.floor(Number(v) || 0); return v >= 0 && v < n ? v : 0; }
+function rcPlayer_(p) { return { pid: String(p.pid).slice(0, 40), name: cleanName_(p.name), k: rcInt_(p.k, 3), c: rcInt_(p.c, 8), l: rcInt_(p.l, 3) }; }
+function rcTouch_(code, p) {
+  var n = function (v) { v = Number(v); return isFinite(v) ? v : 0; };
+  cache_().put('rcp_' + code + '_' + String(p.pid), JSON.stringify({ round: n(p.round), rt: n(p.rt), g: n(p.g), d: n(p.d), v: n(p.v), f: n(p.f), b: n(p.b), t: Date.now() }), TTL_);
+}
+function rcView_(r) {
+  var got = cache_().getAll(r.players.map(function (x) { return 'rcp_' + r.code + '_' + x.pid; })), now = Date.now();
+  return { code: r.code, host: r.host, status: r.status, round: r.round, startAt: r.startAt, grid: r.grid, now: now,
+    players: r.players.map(function (x) {
+      var s = got['rcp_' + r.code + '_' + x.pid], o = s ? JSON.parse(s) : { round: 0 };
+      o.age = o.t ? now - o.t : 999999; delete o.t;
+      o.pid = x.pid; o.name = x.name; o.k = x.k; o.c = x.c; o.l = x.l;
+      return o;
+    }) };
+}
+function rc_(a, p) {
+  if (a === 'rcList') {
+    var codes = JSON.parse(cache_().get('rc_rooms') || '[]');
+    var all = codes.length ? cache_().getAll(codes.map(function (c) { return 'rc_' + c; })) : {};
+    return { rooms: codes.map(function (c) { return all['rc_' + c] ? JSON.parse(all['rc_' + c]) : null; })
+      .filter(function (r) { return r && Date.now() - r.t < 15 * 60000 && r.players.length < CR_MAX_; })
+      .map(function (r) { return { code: r.code, name: r.players[0].name, n: r.players.length, racing: r.status === 'racing' }; }).reverse() };
+  }
+  if (a === 'rcState') {
+    var room = rcRoom_(String(p.code));
+    if (!room) throw new Error('방이 사라졌어요');
+    if (room.players.some(function (x) { return x.pid === String(p.pid); })) rcTouch_(room.code, p);
+    return { room: rcView_(room) };
+  }
+  if (['rcCreate', 'rcJoin', 'rcStart', 'rcLeave'].indexOf(a) < 0) return null;
+  return withLock_(function () {
+    var r, pid = String(p.pid);
+    if (a === 'rcCreate') {
+      var code;
+      do { code = String(1000 + Math.floor(Math.random() * 9000)); } while (rcRoom_(code));
+      r = { code: code, host: pid, status: 'lobby', round: 0, startAt: 0, grid: [], players: [rcPlayer_(p)] };
+      rcPut_(r); rcTouch_(code, { pid: pid });
+      var codes = JSON.parse(cache_().get('rc_rooms') || '[]');
+      var alive = codes.length ? cache_().getAll(codes.map(function (c) { return 'rc_' + c; })) : {};
+      codes = codes.filter(function (c) { return alive['rc_' + c]; }); codes.push(code);
+      cache_().put('rc_rooms', JSON.stringify(codes.slice(-60)), TTL_);
+      return { room: rcView_(r) };
+    }
+    r = rcRoom_(String(p.code));
+    if (!r) { if (a === 'rcLeave') return { ok: true }; throw new Error(a === 'rcJoin' ? '그 번호의 방을 찾을 수 없어요' : '방이 사라졌어요'); }
+    if (a === 'rcJoin') {
+      var k = r.players.map(function (x) { return x.pid; }).indexOf(pid);
+      if (k < 0 && r.players.length >= CR_MAX_) throw new Error('방이 꽉 찼어요 (최대 ' + CR_MAX_ + '명)');
+      if (k < 0) r.players.push(rcPlayer_(p)); else r.players[k] = rcPlayer_(p);
+      rcPut_(r); rcTouch_(r.code, { pid: pid });
+    } else if (a === 'rcStart') {
+      var ps = rcView_(r).players, here = ps.filter(function (x) { return x.age < 15000 || x.pid === pid; });
+      if (!here.some(function (x) { return x.pid === pid; })) throw new Error('방에서 나왔어요');
+      if (r.host !== pid && here.some(function (x) { return x.pid === r.host; })) throw new Error('방장만 출발시킬 수 있어요');
+      if (here.length < 2) throw new Error('친구가 들어와야 출발할 수 있어요');
+      if (r.status !== 'racing' || Date.now() > r.startAt) {       // 두 번 눌러도 한 번만 출발
+        r.host = pid; r.status = 'racing'; r.round++; r.startAt = Date.now() + 7500; r.grid = here.map(function (x) { return x.pid; }); rcPut_(r);
+      }
+    } else {
+      r.players = r.players.filter(function (x) { return x.pid !== pid; });
+      if (!r.players.length) { cache_().remove('rc_' + r.code); return { ok: true }; }
+      if (r.host === pid) r.host = r.players[0].pid;
+      rcPut_(r); return { ok: true };
+    }
+    return { room: rcView_(r) };
+  });
 }
 
 /* =========================================================

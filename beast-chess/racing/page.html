@@ -29,7 +29,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 .panel{position:fixed;inset:0;display:none;z-index:10;padding:calc(12px + var(--st)) calc(14px + var(--sr)) calc(12px + var(--sb)) calc(14px + var(--sl))}.panel.show{display:flex}
 #menu{align-items:center;justify-content:flex-end;pointer-events:none}#menu>*{pointer-events:auto}
 .card{background:var(--d);border-radius:22px;padding:14px 16px;width:min(100%,390px);max-height:100%;overflow:auto;touch-action:pan-y;backdrop-filter:blur(8px)}
-.card h1{margin:0;font-size:27px;font-weight:900;font-style:italic;color:var(--y);line-height:1.1}
+.card h1{margin:0;font-size:clamp(20px,6.2vw,27px);white-space:nowrap;font-weight:900;font-style:italic;color:var(--y);line-height:1.1}
 .head{display:flex;align-items:center;justify-content:space-between;gap:8px}.row{display:flex;gap:8px;align-items:center;margin-top:9px}
 #cName{font-size:20px;font-weight:900}#cDesc,#lDesc,#rec{font-size:14px;opacity:.85}.mid{flex:1;text-align:center}
 .ar{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.16);font-size:20px;flex:none}
@@ -40,14 +40,20 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 .go-b{flex:1;padding:14px 6px;border-radius:15px;font-weight:900;font-size:18px;background:linear-gradient(#ff5b3d,#cf2412);box-shadow:0 4px 0 #7d1307}.go-b.b{background:linear-gradient(#3f8cff,#1c56c4);box-shadow:0 4px 0 #0f357e}.go-b.g{background:rgba(255,255,255,.18);box-shadow:none}
 .c{align-items:center;justify-content:center;background:rgba(8,12,18,.45)}.c .card{text-align:center}.c h2{margin:0 0 8px;font-size:26px;color:var(--y)}
 #rList div{display:flex;align-items:center;gap:10px;padding:7px 12px;border-radius:10px;font-size:17px;font-variant-numeric:tabular-nums}#rList .me{background:rgba(255,210,63,.26)}#rList i{width:16px;height:16px;border-radius:50%;border:2px solid #fff}#rList em{font-style:normal;font-weight:800}#rList span{margin-left:auto}#rBest{font-size:14px;margin-top:8px;opacity:.9}
+.go-b.p{background:linear-gradient(#22b07d,#0d7350);box-shadow:0 4px 0 #064a32}.go-b:disabled{opacity:.45}[hidden]{display:none!important}
+input{font:inherit;font-weight:800;flex:1;min-width:0;padding:11px 12px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;user-select:text;-webkit-user-select:text;touch-action:auto}input::placeholder{color:rgba(255,255,255,.6);font-weight:500}
+.list{margin-top:9px;max-height:34vh;overflow:auto;touch-action:pan-y}.list p{margin:8px;opacity:.85;font-size:15px}.list div{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.1);margin-top:5px;text-align:left}.list .me{background:rgba(255,210,63,.26)}.list em{font-style:normal;font-weight:800}.list small{opacity:.8}.list span{margin-left:auto;font-size:14px}.list .go-b{flex:none;margin-left:auto;padding:8px 12px;font-size:15px}
+.list i,#rk i{width:15px;height:15px;border-radius:50%;border:2px solid #fff;display:inline-block;flex:none}#roomCode{font-size:34px;color:var(--y);letter-spacing:4px;vertical-align:middle}.note{min-height:20px;margin-top:8px;font-size:15px}
+#rk{margin-top:4px;font-size:14px;font-weight:800;text-shadow:0 1px 4px #000}#rk .me{color:var(--y)}#rk i{width:10px;height:10px;border-width:1px;margin-right:3px}
+#spect{position:fixed;left:50%;bottom:calc(18px + var(--sb));transform:translateX(-50%);display:none;align-items:center;gap:10px;background:var(--d);border-radius:18px;padding:10px 14px;z-index:6;white-space:nowrap}#spect.show{display:flex}#spect .go-b{padding:11px 14px;font-size:16px}.racing.watch .ctl{display:none}
 @media (orientation:portrait){#menu{align-items:flex-end;justify-content:center}#menu .card{width:100%;max-width:520px}#cStat{display:none}#gaugeBox{left:calc(12px + var(--sl));top:calc(128px + var(--st));transform:none}#pad{width:42vw}#ped{gap:6px}#ped button{width:15vw}}
-@media (orientation:landscape) and (max-height:430px){.card{padding:10px 14px}.card h1{font-size:22px}#rec,#lDesc{font-size:12.5px;margin-top:4px}.row{margin-top:6px}#colors,#levels{margin-top:7px}#colors{gap:10px;padding:0 6px}#levels button{padding:8px 2px}.go-b{padding:10px 6px}.st{margin-top:2px;font-size:12px}.ar,.ib{width:40px;height:40px}#cDesc{font-size:12.5px}}
+@media (orientation:landscape) and (max-height:430px){.card{padding:10px 14px}.card h1{font-size:22px}#rec,#lDesc{font-size:12.5px;margin-top:4px}.row{margin-top:6px}#colors,#levels{margin-top:7px}#colors{gap:10px;padding:0 6px}#levels button{padding:8px 2px}.go-b{padding:8px 6px;font-size:16px}#cStat{display:none}.st{margin-top:2px;font-size:12px}.ar,.ib{width:40px;height:40px}#cDesc{font-size:12.5px}}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas><div id="load">🏎️ 경기장을 만드는 중…</div>
 <div class="hud" id="tl"><div id="pos">1</div><div id="lap"></div><div id="time"></div><div id="lapt"></div></div>
-<div class="hud" id="tr"><div><button class="ib" id="bReset" aria-label="도로로 돌아가기">↺</button><button class="ib" id="bCam" aria-label="보는 위치 바꾸기">🎥</button><button class="ib" id="bPause" aria-label="잠깐 멈춤">⏸</button></div><canvas id="map" width="300" height="300"></canvas></div>
+<div class="hud" id="tr"><div><button class="ib" id="bReset" aria-label="도로로 돌아가기">↺</button><button class="ib" id="bCam" aria-label="보는 위치 바꾸기">🎥</button><button class="ib" id="bPause" aria-label="잠깐 멈춤">⏸</button></div><canvas id="map" width="300" height="300"></canvas><div id="rk"></div></div>
 <div class="hud" id="gaugeBox"><canvas id="gauge" width="260" height="260"></canvas></div>
 <div class="ctl" id="pad"><span>◀</span><span>▶</span><div id="knob"></div></div>
 <div class="ctl" id="ped"><button id="bHand">드리<br>프트</button><button id="bBrake">브레<br>이크</button><button id="bGas">가속</button></div>
@@ -56,10 +62,19 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
   <div class="head"><h1>그랑프리 레이싱</h1><div style="flex:none"><button class="ib" id="bSnd" aria-label="소리">🔊</button><button class="ib" id="bHome" aria-label="게임 고르기">🎮</button></div></div>
   <div class="row"><button class="ar" id="cPrev" aria-label="이전 차">◀</button><div class="mid"><div id="cName"></div><div id="cDesc"></div></div><button class="ar" id="cNext" aria-label="다음 차">▶</button></div>
   <div id="cStat"></div><div id="colors"></div><div id="levels"></div><div id="lDesc"></div>
-  <div class="row"><button class="go-b" id="bRace">🏁 경주하기</button><button class="go-b b" id="bTrial">⏱️ 기록 재기</button></div><div id="rec"></div>
+  <div class="row"><button class="go-b" id="bRace">🏁 경주하기</button><button class="go-b b" id="bTrial">⏱️ 기록 재기</button></div><div class="row"><button class="go-b p" id="bFriends">👥 친구와 같이 레이싱</button></div><div id="rec"></div>
 </div></div>
-<div class="panel c" id="pause"><div class="card"><h2>잠깐 멈춤</h2><div class="row"><button class="go-b" id="bResume">▶ 계속하기</button></div><div class="row"><button class="go-b g" id="bSnd2">🔊</button><button class="go-b g" id="bQuit">메뉴로</button></div></div></div>
+<div class="panel c" id="pause"><div class="card"><h2 id="pTitle">잠깐 멈춤</h2><div class="row"><button class="go-b" id="bResume">▶ 계속하기</button></div><div class="row"><button class="go-b g" id="bSnd2">🔊</button><button class="go-b g" id="bQuit">메뉴로</button></div></div></div>
 <div class="panel c" id="results"><div class="card"><h2 id="rTitle"></h2><div id="rList"></div><div id="rBest"></div><div class="row"><button class="go-b" id="bAgain">🔄 한 번 더</button><button class="go-b g" id="bMenu">메뉴로</button></div></div></div>
+<div class="panel c" id="lobby"><div class="card"><h2>👥 친구와 같이 레이싱</h2>
+  <div class="row"><label for="nick">내 이름</label><input id="nick" maxlength="8" autocomplete="off"></div>
+  <div class="row"><button class="go-b" id="bCreate">🏠 새 방 만들기</button></div>
+  <div class="list" id="rooms"><p>방을 찾는 중…</p></div>
+  <div class="row"><input id="codeIn" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="방 번호 4자리"><button class="go-b b" id="bJoin">들어가기</button></div>
+  <div class="note" id="lobbyMsg"></div><div class="row"><button class="go-b g" id="bLobbyBack">뒤로</button></div></div></div>
+<div class="panel c" id="room"><div class="card"><h2>🏁 출발 준비</h2><div>방 번호 <b id="roomCode"></b></div><div class="list" id="roomPlayers"></div><div class="note" id="roomMsg"></div>
+  <div class="row"><button class="go-b" id="bGo">🏁 출발!</button><button class="go-b g" id="bLeave">나가기</button></div></div></div>
+<div id="spect"><b id="spName"></b><button class="go-b b" id="bSpNext">다음 친구</button><button class="go-b g" id="bSpLeave">나가기</button></div>
 <!--SCRIPTS-->
 </body>
 </html>
