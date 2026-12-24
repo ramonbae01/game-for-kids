@@ -4,7 +4,7 @@
 class CityCar extends Car { constructor(t){ super(t); this.dim = DIMS[t]; this.input.hand = false; }
   set(x, z, yaw){ Object.assign(this, {x, z, yaw, vx:0, vz:0, vy:0, r:0, pitch:0, roll:0, pr:0, rr:0, i:0, steer:0, gear:1, rpm:900, shift:0, fwd:0, lat:0, air:0, hit:0, ax:0, ay:0, beta:0, revT:0, speed:0}); this.y = City.heightAt(x, z) + this.spec.cg; for(const w of this.w){ w.comp = 0; w.pk = null; } this.input.hand = true; for(let q = 0; q < 240; q++) this.step(1/240); this.vx = this.vz = this.r = 0; this.x = x; this.z = z; this.yaw = yaw; this.input.hand = false; } }
 CityCar.prototype.T = City.Ground;
-let kSteer = 0, manT = 0, me = null, mode = 'load', camMode = 0, shake = 0, W = null, sig = [], traffic = null, parked = null, people = null, dest = null, runT = 0, pen = 0, log = [], G = null, blink = 0, tNow = 0, away = 0, zoneT = 0, stopT = 99, lastE = null, lastS = 0, redHold = null, warnT = 0, hornT = 0, still = 0, wet0 = null;
+let kSteer = 0, manT = 0, hold = false, me = null, mode = 'load', camMode = 0, shake = 0, W = null, sig = [], traffic = null, parked = null, people = null, dest = null, runT = 0, pen = 0, log = [], G = null, blink = 0, tNow = 0, away = 0, zoneT = 0, stopT = 99, lastE = null, lastS = 0, redHold = null, warnT = 0, hornT = 0, still = 0, wet0 = null;
 const NAMEDIR = {0:'직진', 1:'좌회전', 3:'우회전'};
 
 /* ---------- 길 안내 ---------- */
@@ -22,7 +22,7 @@ function follow(c){                                                             
 function newTrip(again){
   audioOn(); const cont = again === 'next' && me && dest, old = cont ? dest : null, L = LEVELS[opt.level], pick = PLACES.filter(p => p !== old); dest = !cont && opt.dest >= 0 ? PLACES[opt.dest] : pickOf(Math.random, pick);
   let e, s, l; if(cont){ e = old.e; s = old.s; l = e.lanes - 1; } else { const c = City.edges.map(q => ({q, r:City.route(q, dest.e)})).filter(a => a.r && a.q !== dest.e).map(a => ({q:a.q, r:a.r, L:a.r.reduce((x, f) => x + f.len, 0)})).filter(a => a.L > 420 && a.L < 860 && a.r.length > 3); const a = pickOf(Math.random, c); e = a.q; s = e.s0 + 10; const f = a.r[1], t = City.turnOf(e, f); l = t === 1 ? 0 : e.lanes - 1; }
-  if(!me || !cont){ setCar(); me.set(...City.at(e, s, e.R.off[l]), Math.atan2(e.dx, e.dz)); parked.reset(); Sky.set(); }
+  Wild.clear(); if(!me || !cont){ setCar(); me.set(...City.at(e, s, e.R.off[l]), Math.atan2(e.dx, e.dz)); parked.reset(); Sky.set(); }
   still = 0; me.assist = {limit:L.limit, esc:L.esc}; pen = 0; log = []; runT = 0; zoneT = stopT = 0; stopT = 99; lastE = null; redHold = null; away = warnT = still = 0; G = plan(e, cont ? s : s, cont ? old.o : undefined); setTraffic(L.cars, !cont); if(!cont) for(const p of people.list) people.place(p, me.x, me.z, true);
   if(cont) for(const c of traffic.cars) if(Math.hypot(c.x-me.x, c.z-me.z) < 55 && toLocal(me, c.x-me.x, c.z-me.z)[1] < 3 && traffic.spawn(c, me.x, me.z, hiddenTo)) c.reset();      // 다시 출발할 때 뒤에서 오는 차는 멀리 보내요
   skP.fill(0); skC.fill(0); skDirty = true; mode = 'drive'; for(const id of ['menu','over','pause']) hide(id); document.body.classList.add('racing'); document.body.classList.toggle('easy', !!L.assist); if(!cont) camSnap = true; big(`${dest.icon} ${dest.name}까지!`, 'small'); $('dName').textContent = `${dest.icon} ${dest.name}`; bar(); beep(660, .3, .15, 'triangle', 990);
@@ -43,7 +43,7 @@ function fault(n, t, icon){
 function finish(win){
   const s = 100 - pen, n = !win ? 0 : pen === 0 ? 3 : pen <= 25 ? 2 : 1; if(win){ store.set('ct_n', (+store.get('ct_n') || 0) + 1); if(n === 3) store.set('ct_p', (+store.get('ct_p') || 0) + 1); }
   $('oTitle').textContent = win ? `${dest.icon} ${dest.name} 도착!` : '🚨 게임 오버'; $('oStars').textContent = win ? '⭐'.repeat(n) + '☆'.repeat(3-n) : `감점이 ${lose()}점을 넘었어요`; const sum = {}; for(const [i, t, p] of log){ const k = i + ' ' + t; sum[k] = sum[k] || [0, 0]; sum[k][0]++; sum[k][1] += p; }
-  $('oList').innerHTML = (win ? `<div class="me"><b>점수</b><span>${Math.max(0, s)}점</span></div><div><b>걸린 시간</b><span>${Math.floor(runT/60)}분 ${Math.floor(runT%60)}초</span></div>` : '') + (Object.keys(sum).map(k => `<div><b>${k}${sum[k][0] > 1 ? ` ×${sum[k][0]}` : ''}</b><span>−${sum[k][1]}점</span></div>`).join('') || '<div><b>💯 감점이 하나도 없어요!</b></div>');
+  $('oList').innerHTML = (win ? `<div class="me"><b>점수</b><span>${Math.max(0, s)}점</span></div><div><b>걸린 시간</b><span>${Math.floor(runT/60)}분 ${Math.floor(runT%60)}초</span></div>` : '') + (Wild.good ? `<div><b>🛡️ 돌발 상황 ${Wild.good}번 피함</b><span>+${Wild.good*5}점</span></div>` : '') + (Object.keys(sum).map(k => `<div><b>${k}${sum[k][0] > 1 ? ` ×${sum[k][0]}` : ''}</b><span>−${sum[k][1]}점</span></div>`).join('') || '<div><b>💯 감점이 하나도 없어요!</b></div>');
   $('bNext').hidden = !win; $('bRetry').textContent = win ? '🔄 처음부터' : '🔄 다시 하기'; show('over'); if(win) fanfare(n > 1);
 }
 
@@ -61,7 +61,9 @@ function hits(){
   for(const s of Solid.near(A.x, A.z)){ const h = hitBox(b, s); if(!h) continue; if(s.kind === 'car'){ const r = parked.wake(s.rig), v = bump(A, r, h); carHit(r, h, v, sp); }
     else { const v = bumpWall(A, h); smash(A, h, v, s.kind !== 'wall'); if(v > 1.4 && tNow - (A.wallT || -9) > 2.5){ A.wallT = tNow; fault(v > 6 ? 20 : 10, s.kind === 'wall' ? '건물에 쾅!' : s.kind === 'tree' ? '나무에 쾅!' : '기둥에 쾅!', '💥'); } } b = boxOf(A); }
 }
-function carHit(o, h, v, sp){ smash(me, h, v, 0, o); if(v < .25 || tNow - (o.hitT || -9) < 3) return; o.hitT = tNow; if(v > 6) o.wreck = true; if(sp < .5){ msg('상대 차가 와서 부딪혔어요', 2); return; } fault(v < 1.2 ? 5 : v < 4.5 ? 15 : 30, v < 1.2 ? '차를 콕 부딪혔어요' : v < 4.5 ? '자동차 사고!' : '큰 사고!', '🚗'); }
+function carHit(o, h, v, sp){ smash(me, h, v, 0, o); if(v < .25 || tNow - (o.hitT || -9) < 3) return; o.hitT = tNow; if(v > 6) o.wreck = true; if(o.ev) o.ev.hit = true; const back = toLocal(me, h.px - me.x, h.pz - me.z)[1] < me.dim.mid - me.dim.hl*.72; if(sp < .5 || back && me.fwd > -.4){ msg(back ? '🙅 뒤차 잘못이에요! 감점 없어요' : '상대 차가 와서 부딪혔어요', 2); return; }
+  if(o.ev || o.bike){ const w = o.ev ? WILD[o.ev.k] : {icon:'🏍️', hit:'오토바이와 부딪혔어요'}; fault(v < 1.2 ? 5 : v < 4.5 ? 10 : 15, w.hit, w.icon); return; }
+  fault(v < 1.2 ? 5 : v < 4.5 ? 15 : 30, v < 1.2 ? '차를 콕 부딪혔어요' : v < 4.5 ? '자동차 사고!' : '큰 사고!', '🚗'); }
 /* 밀려난 차가 다른 차나 벽에 또 부딪히기 */
 function chain(){ const free = [...traffic.cars.filter(c => c.free), ...parked.live].filter(c => Math.hypot(c.vx, c.vz) > .25); for(const a of free){ let b = boxOf(a); for(const o of [...traffic.cars, ...parked.live]){ if(o === a || Math.abs(o.x-a.x) > 7 || Math.abs(o.z-a.z) > 7) continue; const h = hitBox(b, boxOf(o)); if(!h) continue; const v = bump(a, o, h); if(!o.parked && !o.free){ o.free = true; o.crash = .01; } if(v > .7) smash(a, h, v, 0, o); b = boxOf(a); }
     for(const s of Solid.near(a.x, a.z)){ if(s.kind === 'car' && s.rig === a) continue; const h = hitBox(b, s); if(!h) continue; if(s.kind === 'car'){ const r = parked.wake(s.rig), v = bump(a, r, h); if(v > .7) smash(a, h, v, 0, r); } else { const v = bumpWall(a, h); if(v > .7) smash(a, h, v, s.kind !== 'wall'); } b = boxOf(a); } } }
@@ -97,18 +99,19 @@ function driveCity(dt){
     let lim = L.limit*(mu < .6 ? .65 : 1); const t = G.man.find(m => m.s + m.L*.85 > G.s && (m.t === 1 || m.t === 3)); if(t) lim = Math.min(lim, Math.sqrt((mu < .6 ? 3.6 : 5.2)**2 + 2*1.5*mu*Math.max(0, t.s - G.s))); lim = Math.min(lim, Math.sqrt(2*1.7*mu*Math.max(0, G.len - G.s - .4)) + (G.len - G.s > 1.5 ? .7 : -.4)); lim = lerp(lim, Math.min(lim, mu < .6 ? 3.6 : 5.4), own); lim = Math.max(lim, .02); c.assist.limit = lim; if(u > lim + .5 && !brake){ gas = 0; brake = clamp((u - lim)*.22, 0, .8); }
     const f = ahead(c, u); if(G.len - G.s < .8 || f < .9){ gas = 0; brake = 1; } if(f < u*u/(2*6.5*mu) + 1.2 && u > 1){ gas = 0; brake = 1; if(tNow - warnT > 2.5){ warnT = tNow; msg('⚠️ 앞차 조심!', 1.3); } }
   } else c.assist.limit = L.limit;
+  if(brake > .1){ if(c.fwd > .8) hold = true; if(hold){ c.revT = 0; if(c.fwd < .8) c.input.hand = true; } } else hold = false;      // 밟고 있으면 그대로 서 있고, 떼었다 다시 밟으면 후진
   Object.assign(c.input, {steer, gas:brake > .1 ? 0 : gas, brake});
 }
 /* 바로 앞 차까지 거리 */
 function ahead(c, u){ let b = 99; for(const o of [...traffic.cars, ...parked.live]){ const [x, z] = toLocal(c, o.x-c.x, o.z-c.z); if(z < 2 || z > 40) continue; const q = City.along(G.P, Math.min(G.len, G.s + z)), d = Math.hypot(q[0]-o.x, q[1]-o.z); if(d < 2.2 && G.len > G.s + z) b = Math.min(b, z - c.dim.hl - o.dim.hl); } return b; }
-function rescue(c){ if(!c || mode !== 'drive') return; const s = Math.min(G.s, G.len - 1), p = City.along(G.P, s), q = City.along(G.P, Math.max(0, s - .5)); c.set(p[0], p[1], Math.atan2(p[2], p[3])); for(const o of traffic.cars) if(Math.hypot(o.x-c.x, o.z-c.z) < 7){ traffic.spawn(o, c.x, c.z, () => true); o.reset(); } camSnap = true; }
+function rescue(c){ if(!c || mode !== 'drive') return; const s = Math.min(G.s, G.len - 1), p = City.along(G.P, s), q = City.along(G.P, Math.max(0, s - .5)); c.set(p[0], p[1], Math.atan2(p[2], p[3])); for(const o of traffic.cars) if(Math.hypot(o.x-c.x, o.z-c.z) < 7){ if(o.temp) o.gone = true; else { traffic.spawn(o, c.x, c.z, () => true); o.reset(); } } camSnap = true; }
 
 /* ---------- 매 순간 ---------- */
 const hiddenTo = (x, z) => { const dx = x - camera.position.x, dz = z - camera.position.z, d = Math.hypot(dx, dz); return d > 150 || (dx*Math.sin(camYaw) + dz*Math.cos(camYaw))/d < .2; };
 function tick(dt){
   tNow += dt; Sky.step(dt); me.wx = Sky.mu; traffic.mu = Sky.mu;
   if(mode === 'menu'){ me.input.hand = true; me.step(dt < .02 ? dt : .016); } else { driveCity(dt); if(mode === 'drive') runT += dt; const n = Math.max(1, Math.ceil(dt*240 - .01)), h = dt/n; for(let q = 0; q < n; q++){ me.step(h); if(q % 2 === 0) hits(); } }
-  traffic.step(dt, me.x, me.z, hiddenTo); for(const r of parked.live) r.slideStep(dt, Sky.mu); chain(); let ch = false; for(const s of sig) if(s.step(dt)) ch = true; if(ch || tNow - (W.st || 0) > .3){ W.st = tNow; W.setSignals(sig); }
+  Wild.step(dt); traffic.step(dt, me.x, me.z, hiddenTo); for(const r of parked.live) r.slideStep(dt, Sky.mu); chain(); let ch = false; for(const s of sig) if(s.step(dt)) ch = true; if(ch || tNow - (W.st || 0) > .3){ W.st = tNow; W.setSignals(sig); }
   people.step(dt, me.x, me.z, me); if(mode === 'drive') rules(dt);
 }
 let camSnap = true, camYaw = 0, orbit = .5; const cp = new THREE.Vector3(), ct = new THREE.Vector3();
@@ -127,7 +130,7 @@ function carLights(c, type, brake, bl, haz){ const S = SHAPES[type], fx = Math.s
 function draw(dt){
   Wheels.begin(); gN = 0; const c = me, base = c.y - c.spec.cg, stat = c.spec.m*G9/4/c.spec.k, gy = City.heightAt(c.x, c.z); let gl = 0, gp = 0; c.w.forEach((w, n) => { gl += w.y*(n%2 ? -1 : 1)/(4*c.spec.tw); gp += w.y*(n<2 ? 1 : -1)/(2*(c.spec.a+c.spec.b)); }); c.wspin = c.w.map(w => w.spin);
   c.view.put(c, base, -(gp + (c.pitch-gp)*1.5), gl + (c.roll-gl)*1.5, c.w.map(w => w.y - base)); c.view.brake(c.input.brake > .1); carLights(c, c.type, c.input.brake > .1, blink, 0);
-  for(const o of traffic.cars){ if(Math.hypot(o.x-c.x, o.z-c.z) > 260){ o.view.g.visible = false; continue; } o.view.g.visible = true; o.view.far(Math.hypot(o.x-camera.position.x, o.z-camera.position.z) > 26); o.view.put(o, City.heightAt(o.x, o.z), o.pitch, o.roll); o.view.brake(o.brake); if(Math.hypot(o.x-c.x, o.z-c.z) < 130) carLights(o, o.type, o.brake, o.turn && ((o.seg === 0 && o.e.s1 - o.s < 28) || o.seg === 1) ? o.turn : 0, o.free && o.crash > 1); }
+  for(const o of traffic.cars){ if(Math.hypot(o.x-c.x, o.z-c.z) > 260){ o.view.g.visible = false; continue; } o.view.g.visible = true; o.view.far(Math.hypot(o.x-camera.position.x, o.z-camera.position.z) > 26); o.view.put(o, City.heightAt(o.x, o.z), o.pitch, o.roll); o.view.brake(o.brake); if(Math.hypot(o.x-c.x, o.z-c.z) < 130) o.bike ? bikeLights(o) : carLights(o, o.type, o.brake, o.wild && o.wild.bl !== undefined ? o.wild.bl : o.turn && ((o.seg === 0 && o.e.s1 - o.s < 28) || o.seg === 1) ? o.turn : 0, o.free && o.crash > 1); }
   for(const o of parked.live) o.view.put(o, City.heightAt(o.x, o.z), 0, 0); parked.near(c.x, c.z); for(const r of parked.items) if(!r.awake && Math.hypot(r.x-c.x, r.z-c.z) < 60) shadowAt(r, SHAPES[r.type], 0); Wheels.end();
   for(const g of W.glow){ const d = Math.hypot(g[0]-c.x, g[2]-c.z); if(d < 150){ const h = g[3]; lightAt(g[0], g[1], g[2], (h >> 16)/255*.8, (h >> 8 & 255)/255*.8, (h & 255)/255*.8, .9 + Sky.gray*.9); } } if(Sky.gray > .6) for(const l of W.lamps) if(Math.hypot(l[0]-c.x, l[2]-c.z) < 110) lightAt(l[0], l[1]-.1, l[2], .5*Sky.gray, .42*Sky.gray, .28*Sky.gray, 1.5);
   glG.setDrawRange(0, gN); glG.attributes.position.needsUpdate = glG.attributes.c.needsUpdate = true; people.draw(Sky.rain > .25);
@@ -161,7 +164,7 @@ function drawMenu(){
   chips('skies', SKIES, opt.wx, i => { opt.wx = i; Sky.set(); }); chips('levels', LEVELS.map(l => [l.icon, l.name]), opt.level, i => opt.level = i); chips('places', [['🎲','아무 데나'], ...PLACES.map(p => [p.icon, p.name])], opt.dest + 1, i => opt.dest = i - 1); $('lDesc').textContent = LEVELS[opt.level].desc; $('rec').textContent = `🏁 도착 ${+store.get('ct_n') || 0}번 · 💯 감점 없이 ${+store.get('ct_p') || 0}번`; for(const b of ['bSnd','bSnd2']) $(b).textContent = opt.sound ? '🔊' : '🔇'; $('bColor').style.background = '#' + PAINTS[colorOf(opt.car)][1].toString(16).padStart(6, '0');
 }
 const pickCar = d => { opt.car = TYPES[(TYPES.indexOf(opt.car) + d + TYPES.length) % TYPES.length]; saveOpt(); setCar(); drawMenu(); };
-function toMenu(){ mode = 'menu'; G = null; blink = 0; camMode = 0; for(const id of ['over','pause']) hide(id); document.body.classList.remove('racing'); setCar(); const e = City.edges.find(q => q.lanes > 1 && q.len > 100 && q.a.i === 0 && q.a.j === 2) || City.edges[0]; me.set(...City.at(e, e.len*.5, e.R.off[e.lanes-1]), Math.atan2(e.dx, e.dz)); Sky.set(); parked.reset(); setTraffic(14, true); for(const p of people.list) people.place(p, me.x, me.z, true); traffic.meAt = null; show('menu'); drawMenu(); if(eng) sound(me, false); }
+function toMenu(){ mode = 'menu'; Wild.clear(); G = null; blink = 0; camMode = 0; for(const id of ['over','pause']) hide(id); document.body.classList.remove('racing'); setCar(); const e = City.edges.find(q => q.lanes > 1 && q.len > 100 && q.a.i === 0 && q.a.j === 2) || City.edges[0]; me.set(...City.at(e, e.len*.5, e.R.off[e.lanes-1]), Math.atan2(e.dx, e.dz)); Sky.set(); parked.reset(); setTraffic(14, true); for(const p of people.list) people.place(p, me.x, me.z, true); traffic.meAt = null; show('menu'); drawMenu(); if(eng) sound(me, false); }
 function wire(){
   $('cPrev').onclick = () => pickCar(-1); $('cNext').onclick = () => pickCar(1); $('bColor').onclick = () => { opt.cc[opt.car] = (colorOf(opt.car) + 1) % PAINTS.length; saveOpt(); setCar(); drawMenu(); }; $('bStart').onclick = () => newTrip(); $('bNext').onclick = () => newTrip('next'); $('bRetry').onclick = () => newTrip(); $('bHome').onclick = goLauncher; $('bMenu').onclick = $('bQuit').onclick = toMenu; $('bCam').onclick = () => { camMode ^= 1; camSnap = true; }; $('bReset').onclick = () => rescue(me);
   $('bSnd').onclick = $('bSnd2').onclick = () => { opt.sound = !opt.sound; saveOpt(); audioOn(); if(eng) eng.out.gain.value = opt.sound ? 1 : 0; drawMenu(); }; $('bPause').onclick = pause; $('bResume').onclick = () => { if(mode === 'pause'){ mode = 'drive'; hide('pause'); last = performance.now(); } };
