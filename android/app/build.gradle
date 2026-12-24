@@ -5,7 +5,7 @@ plugins {
 // 게임 화면(index.html)은 beast-chess 폴더의 것을 그대로 복사해서 앱에 넣어요.
 def webOut = layout.buildDirectory.dir('generated/webassets')
 tasks.register('copyWeb', Copy) {
-    from('../../beast-chess') { include 'index.html', 'chickenrun.html' }
+    from('../../beast-chess') { include 'index.html', 'chickenrun.html', 'racing.html' }
     into webOut
 }
 preBuild.dependsOn 'copyWeb'

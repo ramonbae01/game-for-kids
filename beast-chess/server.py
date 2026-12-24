@@ -503,7 +503,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path in ('/', '') or self.path.startswith('/?'):
             self.path = '/index.html'
-        if self.path.split('?')[0] not in ('/index.html', '/chickenrun.html'):
+        if self.path.split('?')[0] not in ('/index.html', '/chickenrun.html', '/racing.html'):
             self.send_error(404)
             return
         super().do_GET()

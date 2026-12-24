@@ -27,9 +27,10 @@ function doGet(e) {
     return ContentService.createTextOutput(api(String(e.parameter.api), payload))
       .setMimeType(ContentService.MimeType.JSON);
   }
-  if (e && e.parameter && e.parameter.page === 'chickenrun') {
-    return HtmlService.createHtmlOutputFromFile('chickenrun')
-      .setTitle('치킨런')
+  var PAGES = { chickenrun: '치킨런', racing: '그랑프리 레이싱' };
+  if (e && e.parameter && PAGES.hasOwnProperty(e.parameter.page)) {
+    return HtmlService.createHtmlOutputFromFile(e.parameter.page)
+      .setTitle(PAGES[e.parameter.page])
       .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover')
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   }
