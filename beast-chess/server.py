@@ -643,7 +643,7 @@ def rc_num(v):
 
 def rc_player(p):
     pick = lambda v, n: int(rc_num(v)) if 0 <= rc_num(v) < n else 0
-    return {'pid': str(p.get('pid', ''))[:40], 'name': clean_name(p.get('name')), 'k': pick(p.get('k'), 6), 'c': pick(p.get('c'), 8), 'l': pick(p.get('l'), 3)}
+    return {'pid': str(p.get('pid', ''))[:40], 'name': clean_name(p.get('name')), 'k': pick(p.get('k'), 20), 'c': pick(p.get('c'), 20), 'l': pick(p.get('l'), 3)}
 
 
 def rc_touch(code, pid, p):

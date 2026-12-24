@@ -17,6 +17,10 @@ const LEVELS = [
   {name:'어려움', desc:'차가 진짜처럼 미끄러져요', ai:[.89,.97], limit:0, esc:.3}];
 const opt = Object.assign({car:'avante', color:0, level:0, sound:true}, (() => { try{ return JSON.parse(store.get('rc_opt')) || {}; }catch(e){ return {}; } })());
 if(!CARS[opt.car]) opt.car = 'avante';
+/* 차마다 색을 따로 기억해요 (처음 색: 싼타페는 고동색) */
+const FIRST = {avante:0, santafe:8, tucson:1, creta:6, ioniq5:2, casper:3, sonata:4, palisade:5, grandeur:5};
+if(!opt.cc) opt.cc = opt.car === 'santafe' ? {} : {[opt.car]:opt.color};
+const colorOf = t => PAINTS[opt.cc[t]] ? opt.cc[t] : FIRST[t]; opt.color = colorOf(opt.car);
 const saveOpt = () => store.set('rc_opt', JSON.stringify(opt));
 
 /* ---------- 화면 준비 ---------- */
@@ -147,7 +151,7 @@ function startRace(isTrial){
   audioOn(); trial = isTrial; clearCars(); const L = LEVELS[opt.level];
   const n = trial ? 1 : 6, slot = trial ? 0 : 5;
   me = addCar(opt.car, opt.color, 7, '나'); me.assist = {limit:L.limit, esc:L.esc}; putOnGrid(me, slot);
-  if(!trial){ const cl = PAINTS.map((p, i) => i).filter(i => i !== opt.color); for(let q = 0; q < 5; q++){ const c = addCar(TYPES[(TYPES.indexOf(opt.car) + 1 + q) % TYPES.length], cl[q], [3,12,8,21,16][q], NAMES[q]); c.skill = lerp(L.ai[1], L.ai[0], q/4); c.assist = {limit:0, esc:1.2}; putOnGrid(c, q); } }
+  if(!trial){ const cl = PAINTS.map((p, i) => i).filter(i => i !== opt.color && i !== 8).sort(() => Math.random() - .5), rv = TYPES.filter(t => t !== opt.car).map(t => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map(a => a[1]); for(let q = 0; q < 5; q++){ const c = addCar(rv[q], rv[q] === 'santafe' ? 8 : cl[q], [3,12,8,21,16][q], NAMES[q]); c.skill = lerp(L.ai[1], L.ai[0], q/4); c.assist = {limit:0, esc:1.2}; putOnGrid(c, q); } }
   resetScene();
 }
 function resetScene(){
@@ -266,16 +270,16 @@ function hud(dt){
 /* ---------- 메뉴 ---------- */
 function showCar(){ clearCars(); const c = addCar(opt.car, opt.color, 7, '나'); putOnGrid(c, 0); c.input.hand = true; c.steer = .28; syncCar(c, 0); }
 const bar = (t, v) => `<div class="st"><span>${t}</span><i><b style="width:${v}%"></b></i></div>`;
-const STATS = {avante:[90,95,45], santafe:[86,66,85], tucson:[84,74,90], creta:[80,80,92], ioniq5:[96,78,50], casper:[72,90,72]};
+const STATS = {avante:[90,95,45], santafe:[86,66,85], tucson:[84,74,90], creta:[80,80,92], ioniq5:[96,78,50], casper:[72,90,72], sonata:[92,92,48], palisade:[88,62,84], grandeur:[93,88,42]};
 function drawMenu(){
   const C = CARS[opt.car], s = STATS[opt.car]; $('cName').textContent = C.name; $('cDesc').textContent = C.desc; $('cStat').innerHTML = bar('속도', s[0]) + bar('코너', s[1]) + bar('잔디', s[2]);
   $('colors').innerHTML = PAINTS.map((p, i) => `<button data-c="${i}" aria-label="${p[0]}" class="${i === opt.color ? 'on' : ''}" style="background:#${p[1].toString(16).padStart(6,'0')}"></button>`).join('');
   $('levels').innerHTML = LEVELS.map((l, i) => `<button data-l="${i}" class="${i === opt.level ? 'on' : ''}">${['🐣','🏎️','🔥'][i]} ${l.name}</button>`).join(''); $('lDesc').textContent = LEVELS[opt.level].desc;
   $('rec').textContent = `🏆 우승 ${+store.get('rc_win') || 0}번 · ⏱️ 최고 바퀴 ${fmt(+store.get('rc_lap') || null)}`; for(const b of ['bSnd','bSnd2']) $(b).textContent = opt.sound ? '🔊' : '🔇';
-  $('colors').querySelectorAll('button').forEach(b => b.onclick = () => { opt.color = +b.dataset.c; saveOpt(); showCar(); drawMenu(); });
+  $('colors').querySelectorAll('button').forEach(b => b.onclick = () => { opt.color = opt.cc[opt.car] = +b.dataset.c; saveOpt(); showCar(); drawMenu(); });
   $('levels').querySelectorAll('button').forEach(b => b.onclick = () => { opt.level = +b.dataset.l; saveOpt(); drawMenu(); });
 }
-const pickCar = d => { opt.car = TYPES[(TYPES.indexOf(opt.car) + d + TYPES.length) % TYPES.length]; saveOpt(); showCar(); drawMenu(); };
+const pickCar = d => { opt.car = TYPES[(TYPES.indexOf(opt.car) + d + TYPES.length) % TYPES.length]; opt.color = colorOf(opt.car); saveOpt(); showCar(); drawMenu(); };
 $('cPrev').onclick = () => pickCar(-1); $('cNext').onclick = () => pickCar(1);
 $('bRace').onclick = () => startRace(false); $('bTrial').onclick = () => startRace(true); $('bHome').onclick = goLauncher;
 $('bAgain').onclick = () => mp.on ? startRound() : startRace(trial); $('bMenu').onclick = $('bQuit').onclick = () => mp.code ? leaveRoom() : toMenu(); $('bCam').onclick = () => { camMode ^= 1; camSnap = true; }; $('bReset').onclick = () => rescue(me);

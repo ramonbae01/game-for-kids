@@ -34,7 +34,7 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 #cName{font-size:20px;font-weight:900}#cDesc,#lDesc,#rec{font-size:14px;opacity:.85}.mid{flex:1;text-align:center}
 .ar{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.16);font-size:20px;flex:none}
 .st{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px}.st span{width:34px;opacity:.85}.st i{flex:1;height:8px;border-radius:9px;background:rgba(255,255,255,.18);overflow:hidden}.st b{display:block;height:100%;background:var(--y);border-radius:9px}
-#colors{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-top:10px}#colors button{aspect-ratio:1;border-radius:50%;border:3px solid rgba(255,255,255,.35);padding:0}#colors .on{border-color:var(--y);box-shadow:0 0 0 3px rgba(255,210,63,.4)}
+#colors{display:grid;grid-template-columns:repeat(9,1fr);gap:5px;margin-top:10px}#colors button{aspect-ratio:1;border-radius:50%;border:3px solid rgba(255,255,255,.35);padding:0}#colors .on{border-color:var(--y);box-shadow:0 0 0 3px rgba(255,210,63,.4)}
 #levels{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}#levels button{padding:11px 2px;border-radius:12px;background:rgba(255,255,255,.14);font-weight:800;font-size:15px}#levels .on{background:var(--y);color:#1b1400}
 #lDesc{text-align:center;margin-top:5px}#rec{text-align:center;margin-top:8px}
 .go-b{flex:1;padding:14px 6px;border-radius:15px;font-weight:900;font-size:18px;background:linear-gradient(#ff5b3d,#cf2412);box-shadow:0 4px 0 #7d1307}.go-b.b{background:linear-gradient(#3f8cff,#1c56c4);box-shadow:0 4px 0 #0f357e}.go-b.g{background:rgba(255,255,255,.18);box-shadow:none}
@@ -169,7 +169,10 @@ const CARS = {
   tucson: {name:'투싼', desc:'균형 잡힌 SUV, 잔디도 문제없어요', m:1480, Iz:2303, a:1.35, b:1.405, tw:0.8, cg:0.55, k:47400, c:5030, mu:1.17, rear:1.05, power:1.2, front:0.45, grass:0.82, r:0.37, gears:[3.1,2.1,1.55,1.2,.98,.82], fd:4.14},
   creta: {name:'크레타', desc:'가볍고 야무진 소형 SUV', m:1290, Iz:1801, a:1.28, b:1.33, tw:0.77, cg:0.54, k:41300, c:4380, mu:1.17, rear:1.05, power:1.02, front:0.5, grass:0.84, r:0.355, gears:[3.1,2.1,1.55,1.2,.98,.82], fd:3.97},
   ioniq5: {name:'아이오닉 5', desc:'조용한데 힘센 전기차', m:1620, Iz:2989, a:1.47, b:1.53, tw:0.81, cg:0.46, k:58300, c:5830, mu:1.17, rear:1.05, power:1.46, front:0.3, grass:0.62, r:0.375, gears:[3.1,2.1,1.55,1.2,.98,.82], fd:4.2},
-  casper: {name:'캐스퍼', desc:'작고 귀여워요. 요리조리 쏙쏙!', m:1020, Iz:1204, a:1.17, b:1.23, tw:0.695, cg:0.51, k:32600, c:3460, mu:1.2, rear:1.05, power:0.8, front:0.55, grass:0.74, r:0.325, gears:[3.1,2.1,1.55,1.2,.98,.82], fd:3.64}
+  casper: {name:'캐스퍼', desc:'작고 귀여워요. 요리조리 쏙쏙!', m:1020, Iz:1204, a:1.17, b:1.23, tw:0.695, cg:0.51, k:32600, c:3460, mu:1.2, rear:1.05, power:0.8, front:0.55, grass:0.74, r:0.325, gears:[3.1,2.1,1.55,1.2,.98,.82], fd:3.64},
+  sonata: {name:'쏘나타', desc:'길고 매끈해요. 빠르고 안정적!', m:1330, Iz:2199, a:1.39, b:1.45, tw:0.8, cg:0.465, k:47900, c:4790, mu:1.21, rear:1.05, power:1.05, front:0.55, grass:0.58, r:0.345, gears:[3.1,2.1,1.55,1.2,.98,.82], fd:3.86},
+  palisade: {name:'팰리세이드', desc:'제일 큰 SUV! 힘이 넘쳐요', m:1760, Iz:3183, a:1.455, b:1.515, tw:0.835, cg:0.6, k:56300, c:5970, mu:1.14, rear:1.05, power:1.48, front:0.45, grass:0.79, r:0.395, gears:[3.1,2.1,1.55,1.2,.98,.82], fd:4.42},
+  grandeur: {name:'그랜저', desc:'조용하고 묵직한 고급 세단', m:1430, Iz:2457, a:1.42, b:1.475, tw:0.81, cg:0.47, k:51500, c:5150, mu:1.2, rear:1.05, power:1.15, front:0.5, grass:0.55, r:0.36, gears:[3.1,2.1,1.55,1.2,.98,.82], fd:4.03}
 };
 const torqueCurve = rpm => rpm < 800 ? 190 : rpm > 7300 ? 0 : 190 + 160 * Math.sin(clamp((rpm - 800) / 6100, 0, 1) * Math.PI * .82) - (rpm > 6600 ? (rpm - 6600) * .12 : 0);
 
@@ -364,9 +367,21 @@ const SHAPES = {
   casper:{ zF:1.17, zR:-1.23, R:.325, tr:.695, len:1.81, gc:.20, sq:.33, sh:.06, fy:[.27,.98], ry:[.32,1.06], clad:1, rail:1, spo:1,
     top:[[-1.79,1.03],[-1.74,1.09],[-1.2,1.10],[-.3,1.07],[.5,1.06],[.85,1.05],[1.4,1.02],[1.7,.97],[1.81,.90]],
     wid:[[-1.79,.72],[-1.68,.775],[-1.23,.805],[-.4,.78],[.4,.78],[1.17,.805],[1.6,.78],[1.73,.745],[1.81,.69]],
-    roof:[[-1.76,1.08],[-1.68,1.32],[-1.56,1.50],[-1.35,1.56],[-.7,1.585],[-.1,1.575],[.14,1.52],[.46,1.32],[.80,1.02]], cab:[-1.75,.79], cw:[.70,.58], flat:[-1.48,.10], pil:[[-.27,.045]], cp:-1.02 }
+    roof:[[-1.76,1.08],[-1.68,1.32],[-1.56,1.50],[-1.35,1.56],[-.7,1.585],[-.1,1.575],[.14,1.52],[.46,1.32],[.80,1.02]], cab:[-1.75,.79], cw:[.70,.58], flat:[-1.48,.10], pil:[[-.27,.045]], cp:-1.02 },
+  sonata:{ zF:1.39, zR:-1.45, R:.345, tr:.80, len:2.32, gc:.17, sq:.47, sh:.07, fy:[.24,.84], ry:[.30,1.04],
+    top:[[-2.59,.97],[-2.5,1.07],[-2.05,1.10],[-1.4,1.08],[-.4,1.01],[.5,.995],[1.05,.97],[1.7,.88],[2.1,.80],[2.32,.70]],
+    wid:[[-2.59,.79],[-2.44,.86],[-1.45,.93],[-.4,.905],[.4,.905],[1.39,.925],[1.95,.87],[2.18,.80],[2.32,.72]],
+    roof:[[-2.3,1.07],[-1.8,1.21],[-1.15,1.37],[-.5,1.445],[-.1,1.44],[.36,1.31],[1.05,.94]], cab:[-2.28,1.04], cw:[.78,.57], flat:[-1.16,.08], pil:[[-.34,.05]], cp:-1.62 },
+  palisade:{ zF:1.455, zR:-1.515, R:.395, tr:.835, len:2.385, gc:.22, sq:.31, sh:.06, fy:[.30,1.09], ry:[.34,1.14], clad:1, rail:1, spo:1,
+    top:[[-2.675,1.10],[-2.61,1.18],[-1.5,1.20],[-.3,1.19],[.6,1.18],[1.15,1.17],[1.9,1.15],[2.26,1.11],[2.385,1.05]],
+    wid:[[-2.675,.89],[-2.54,.95],[-1.515,.98],[-.4,.965],[.4,.965],[1.455,.98],[2.1,.96],[2.29,.93],[2.385,.88]],
+    roof:[[-2.65,1.16],[-2.56,1.44],[-2.42,1.68],[-2.2,1.75],[-1.2,1.80],[-.2,1.79],[.18,1.73],[.62,1.46],[1.03,1.13]], cab:[-2.64,1.02], cw:[.89,.75], flat:[-2.33,.16], pil:[[-.32,.05],[-1.28,.05],[-1.98,.09]], cp:-2.38 },
+  grandeur:{ zF:1.42, zR:-1.475, R:.36, tr:.81, len:2.36, gc:.17, sq:.42, sh:.065, fy:[.24,.90], ry:[.30,1.07], flush:1,
+    top:[[-2.675,1.0],[-2.59,1.09],[-2.1,1.12],[-1.4,1.10],[-.4,1.04],[.5,1.03],[1.05,1.01],[1.7,.95],[2.14,.88],[2.36,.78]],
+    wid:[[-2.675,.81],[-2.52,.88],[-1.475,.94],[-.4,.92],[.4,.92],[1.42,.94],[2.0,.90],[2.22,.85],[2.36,.78]],
+    roof:[[-2.28,1.09],[-1.85,1.25],[-1.3,1.40],[-.55,1.46],[-.1,1.455],[.36,1.33],[1.05,.98]], cab:[-2.26,1.04], cw:[.79,.59], flat:[-1.34,.08], pil:[[-.34,.05],[-1.36,.06]], cp:-1.66 }
 };
-const PAINTS = [['빨강',0xc9100f],['파랑',0x0b3fc4],['노랑',0xf2b200],['초록',0x0b7a3a],['하양',0xe9edf0],['검정',0x14161a],['주황',0xee5a07],['보라',0x5a1fb0]];
+const PAINTS = [['빨강',0xc9100f],['파랑',0x0b3fc4],['노랑',0xf2b200],['초록',0x0b7a3a],['하양',0xe9edf0],['검정',0x14161a],['주황',0xee5a07],['보라',0x5a1fb0],['고동',0x4b2212]];
 
 /* 격자 → 매끈한 면. mat(i,j)가 재질 번호를 정해요 */
 function gridGeo(rows, matOf){
@@ -467,6 +482,21 @@ function faceTextures(type, S){
     F.poly([[0,.60],[.52,.60],[.80,.42],[.70,.33],[0,.33]], '#1a1d21'); F.line([[0,.60],[.52,.60],[.84,.40]], SV, .014); for(let x = -.6; x <= .61; x += .1) F.rect(x-.03,.345,.06,.025, '#5a6067', false); plate(F, .43);
     B.rect(-.9,.80,1.8,.16, '#0d0e11', false); for(let r = 0; r < 2; r++) for(let k = 0; k < 7; k++) B.lrect(.42 + k*.066, .825 + r*.062, .05, .046, RD, RG); for(let k = -6; k <= 6; k++) B.rect(k*.062-.02,.87,.04,.02, '#2b2e34', false);
     B.text('IONIQ 5', 0, .745, .05, '#6d747c', .072); B.poly([[0,.50],[.80,.50],[.88,.42],[.80,.32],[0,.32]], '#1a1d21'); for(let x = -.6; x <= .61; x += .1) B.rect(x-.03,.36,.06,.04, '#5a6067', false); plate(B, .56);
+  } else if(type === 'sonata'){
+    F.poly([[0,.60],[.58,.60],[.92,.70],[.90,.42],[.66,.33],[0,.33]], BK); mesh(F, [[0,.57],[.55,.57],[.62,.36],[0,.36]], .12, .06, '#30353c', .006); F.rect(-.93,.715,1.86,.05, GL, false); F.led([[-.92,.742],[.92,.742]], .020, WH, '#e4edff', false);
+    F.poly([[.64,.60],[.90,.67],[.88,.52],[.68,.47]], GL); F.lrect(.69,.535,.075,.045, WH); F.lrect(.79,.56,.075,.045, WH); F.line([[0,.33],[.66,.33],[.90,.42]], SV, .010); plate(F, .40);
+    B.rect(-.9,.885,1.8,.06, '#250608', false); B.led([[-.86,.915],[.86,.915]], .026, RD, RG, false); B.led([[.66,.985],[.66,.80]], .030, RD, RG); B.led([[.86,1.0],[.86,.80]], .034, RD, RG); B.text('SONATA', 0, .83, .05, '#6d747c', .078);
+    B.poly([[0,.50],[.72,.50],[.88,.44],[.74,.30],[0,.30]], BK); B.line([[0,.36],[.66,.36],[.80,.42]], SV, .012); plate(B, .60);
+  } else if(type === 'grandeur'){
+    F.rect(-.95,.795,1.9,.045, GL, false); F.led([[-.93,.818],[.93,.818]], .020, WH, '#e4edff', false); const gr = [[0,.755],[.58,.755],[.90,.72],[.86,.48],[.62,.34],[0,.34]]; F.poly(gr, BK); mesh(F, gr, .075, .052, '#5a626c', .008);
+    F.poly([[.64,.68],[.88,.67],[.85,.50],[.66,.50]], GL); F.lrect(.68,.59,.07,.06, WH); F.lrect(.77,.59,.07,.06, WH); F.led([[.68,.545],[.84,.545]], .012, '#ffcf80', '#000'); F.line([[0,.34],[.62,.34],[.86,.48],[.90,.72]], SV, .009); plate(F, .42);
+    B.rect(-.9,.925,1.8,.042, '#250608', false); B.led([[-.88,.946],[.88,.946]], .020, RD, RG, false); B.text('GRANDEUR', 0, .87, .05, '#b9bfc6', .078); B.poly([[0,.48],[.80,.48],[.86,.42],[.78,.30],[0,.30]], '#17191d'); B.lrect(.60,.40,.22,.026, RD, RG); B.line([[0,.34],[.74,.34]], SV, .016); plate(B, .60); B.line([[0,.74],[.86,.76]], 'rgba(0,0,0,.35)', .006);
+  } else if(type === 'palisade'){
+    const gr = [[0,1.0],[.66,1.0],[.66,.62],[.56,.56],[0,.56]]; F.poly(gr, BK); for(let y = .60; y < .99; y += .062) for(let x = -.62; x < .62; x += .125) F.rect(x, y, .10, .034, '#6c737b', false); F.line([[0,1.005],[.665,1.005],[.665,.62]], '#cfd4d9', .014);
+    F.rect(.70,.56,.24,.48, GL); F.led([[.90,.58],[.90,1.03]], .032, WH); F.led([[.73,.80],[.73,1.03]], .024, WH); F.lrect(.765,.70,.095,.06, WH); F.lrect(.765,.60,.095,.06, WH); F.led([[-.66,1.032],[.66,1.032]], .012, '#dfe8f4', '#7f8fa6', false);
+    F.poly([[0,.52],[.72,.52],[.80,.42],[0,.42]], BK); F.poly([[0,.40],[.66,.40],[.56,.32],[0,.32]], SV); plate(F, .435);
+    B.rect(.76,.62,.20,.50, '#26080a'); B.led([[.90,.64],[.90,1.10]], .034, RD, RG); B.led([[.80,.64],[.80,1.10]], .024, RD, RG); B.text('PALISADE', 0, .97, .06, '#e6e9ec', .10); B.line([[0,.86],[.74,.86]], 'rgba(0,0,0,.4)', .007);
+    B.poly([[0,.58],[.95,.58],[.95,.34],[0,.34]], BK); B.poly([[0,.44],[.62,.44],[.54,.35],[0,.35]], SV); plate(B, .68);
   } else {
     F.rect(-.70,.845,1.40,.05, BK, false); F.lrect(.50,.855,.20,.03, WH, '#ffe2b0'); const gr = [[0,.72],[.50,.72],[.44,.42],[0,.42]]; F.poly(gr, BK); mesh(F, gr, .09, .07, '#4a5058', .009);
     F.circ(.575,.60,.135, BK); F.circ(.575,.60,.108, WH, .026); F.circ(.575,.60,.055, '#eaf2ff', 0, '#eaf2ff'); F.poly([[0,.40],[.56,.40],[.46,.29],[0,.29]], SV); F.text('CASPER', 0, .795, .035, '#30343a', .06); plate(F, .47);
@@ -475,9 +505,11 @@ function faceTextures(type, S){
   /* 옆: 문 틈, 손잡이, 빛 받는 주름 */
   const L = S.len - S.top[0][0], D = pen(cs, null, 0, L), z = q => S.len - q, top = curve(S.top), bp = S.pil[0][0], ln = 'rgba(0,0,0,.62)', fz = S.zF - S.R - .13, rz = S.zR + S.R + .02, c = S.pil[1] ? S.pil[1][0] : S.cp + .12, bt = S.gc + .10, md = (S.gc + top(0))/2 + .04;
   D.line([[z(fz), top(fz)], [z(fz-.03), md], [z(fz-.02), bt], [z(rz+.08), bt], [z(rz-.02), .52], [z(c-.12), .80], [z(c-.10), top(c)]], ln, .009, false); D.line([[z(bp), top(bp)], [z(bp-.01), bt]], ln, .009, false);
-  const hy = top(-.4) - (type === 'avante' || type === 'ioniq5' ? .13 : .15); for(const q of [bp + .20, c + .06]){ D.rect(z(q), hy, .19, .028, 'rgba(0,0,0,.45)', false); D.rect(z(q) + .008, hy + .010, .175, .016, S.ev ? 'rgba(255,255,255,.18)' : '#c4c9cf', false); }
+  const hy = top(-.4) - (S.clad ? .15 : .13); for(const q of [bp + .20, c + .06]){ D.rect(z(q), hy, .19, .028, 'rgba(0,0,0,.45)', false); D.rect(z(q) + .008, hy + .010, .175, .016, S.ev || S.flush ? 'rgba(255,255,255,.18)' : '#c4c9cf', false); }
   const lo = 'rgba(0,0,0,.20)', hi = 'rgba(255,255,255,.16)';
   if(type === 'avante'){ D.poly([[z(1.0),.80],[z(-1.2),.50],[z(-1.0),.42],[z(.4),.40]], lo, false); D.line([[z(1.0),.80],[z(-1.2),.50]], hi, .014, false); D.line([[z(-.1),.62],[z(-1.9),.95]], hi, .014, false); }
+  else if(type === 'sonata'){ D.poly([[z(fz),.66],[z(rz),.72],[z(rz),.52],[z(fz),.46]], 'rgba(0,0,0,.09)', false); D.line([[z(1.0),.84],[z(-.6),.86],[z(-2.1),.97]], hi, .014, false); D.line([[z(fz),.66],[z(rz),.72]], hi, .012, false); }
+  else if(type === 'grandeur'){ D.line([[z(1.0),.86],[z(-2.2),.93]], hi, .014, false); D.poly([[z(fz),.50],[z(rz),.50],[z(rz),.42],[z(fz),.42]], lo, false); D.rect(z(fz-.1), .40, fz - rz - .2, .018, '#c4c9cf', false); }
   else if(type === 'ioniq5'){ D.poly([[z(.95),.42],[z(-.98),.80],[z(-.98),.42]], lo, false); D.line([[z(.95),.42],[z(-.98),.80]], hi, .016, false); }
   else if(type === 'tucson'){ D.poly([[z(.95),.92],[z(-1.0),.66],[z(-.9),.50],[z(.8),.50]], lo, false); D.line([[z(.95),.92],[z(-1.0),.66]], hi, .014, false); }
   else D.poly([[z(fz),md],[z(rz),md],[z(rz),md-.16],[z(fz),md-.16]], 'rgba(0,0,0,.12)', false), D.line([[z(fz),md],[z(rz),md]], hi, .012, false);
@@ -723,6 +755,10 @@ const LEVELS = [
   {name:'어려움', desc:'차가 진짜처럼 미끄러져요', ai:[.89,.97], limit:0, esc:.3}];
 const opt = Object.assign({car:'avante', color:0, level:0, sound:true}, (() => { try{ return JSON.parse(store.get('rc_opt')) || {}; }catch(e){ return {}; } })());
 if(!CARS[opt.car]) opt.car = 'avante';
+/* 차마다 색을 따로 기억해요 (처음 색: 싼타페는 고동색) */
+const FIRST = {avante:0, santafe:8, tucson:1, creta:6, ioniq5:2, casper:3, sonata:4, palisade:5, grandeur:5};
+if(!opt.cc) opt.cc = opt.car === 'santafe' ? {} : {[opt.car]:opt.color};
+const colorOf = t => PAINTS[opt.cc[t]] ? opt.cc[t] : FIRST[t]; opt.color = colorOf(opt.car);
 const saveOpt = () => store.set('rc_opt', JSON.stringify(opt));
 
 /* ---------- 화면 준비 ---------- */
@@ -853,7 +889,7 @@ function startRace(isTrial){
   audioOn(); trial = isTrial; clearCars(); const L = LEVELS[opt.level];
   const n = trial ? 1 : 6, slot = trial ? 0 : 5;
   me = addCar(opt.car, opt.color, 7, '나'); me.assist = {limit:L.limit, esc:L.esc}; putOnGrid(me, slot);
-  if(!trial){ const cl = PAINTS.map((p, i) => i).filter(i => i !== opt.color); for(let q = 0; q < 5; q++){ const c = addCar(TYPES[(TYPES.indexOf(opt.car) + 1 + q) % TYPES.length], cl[q], [3,12,8,21,16][q], NAMES[q]); c.skill = lerp(L.ai[1], L.ai[0], q/4); c.assist = {limit:0, esc:1.2}; putOnGrid(c, q); } }
+  if(!trial){ const cl = PAINTS.map((p, i) => i).filter(i => i !== opt.color && i !== 8).sort(() => Math.random() - .5), rv = TYPES.filter(t => t !== opt.car).map(t => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map(a => a[1]); for(let q = 0; q < 5; q++){ const c = addCar(rv[q], rv[q] === 'santafe' ? 8 : cl[q], [3,12,8,21,16][q], NAMES[q]); c.skill = lerp(L.ai[1], L.ai[0], q/4); c.assist = {limit:0, esc:1.2}; putOnGrid(c, q); } }
   resetScene();
 }
 function resetScene(){
@@ -972,16 +1008,16 @@ function hud(dt){
 /* ---------- 메뉴 ---------- */
 function showCar(){ clearCars(); const c = addCar(opt.car, opt.color, 7, '나'); putOnGrid(c, 0); c.input.hand = true; c.steer = .28; syncCar(c, 0); }
 const bar = (t, v) => `<div class="st"><span>${t}</span><i><b style="width:${v}%"></b></i></div>`;
-const STATS = {avante:[90,95,45], santafe:[86,66,85], tucson:[84,74,90], creta:[80,80,92], ioniq5:[96,78,50], casper:[72,90,72]};
+const STATS = {avante:[90,95,45], santafe:[86,66,85], tucson:[84,74,90], creta:[80,80,92], ioniq5:[96,78,50], casper:[72,90,72], sonata:[92,92,48], palisade:[88,62,84], grandeur:[93,88,42]};
 function drawMenu(){
   const C = CARS[opt.car], s = STATS[opt.car]; $('cName').textContent = C.name; $('cDesc').textContent = C.desc; $('cStat').innerHTML = bar('속도', s[0]) + bar('코너', s[1]) + bar('잔디', s[2]);
   $('colors').innerHTML = PAINTS.map((p, i) => `<button data-c="${i}" aria-label="${p[0]}" class="${i === opt.color ? 'on' : ''}" style="background:#${p[1].toString(16).padStart(6,'0')}"></button>`).join('');
   $('levels').innerHTML = LEVELS.map((l, i) => `<button data-l="${i}" class="${i === opt.level ? 'on' : ''}">${['🐣','🏎️','🔥'][i]} ${l.name}</button>`).join(''); $('lDesc').textContent = LEVELS[opt.level].desc;
   $('rec').textContent = `🏆 우승 ${+store.get('rc_win') || 0}번 · ⏱️ 최고 바퀴 ${fmt(+store.get('rc_lap') || null)}`; for(const b of ['bSnd','bSnd2']) $(b).textContent = opt.sound ? '🔊' : '🔇';
-  $('colors').querySelectorAll('button').forEach(b => b.onclick = () => { opt.color = +b.dataset.c; saveOpt(); showCar(); drawMenu(); });
+  $('colors').querySelectorAll('button').forEach(b => b.onclick = () => { opt.color = opt.cc[opt.car] = +b.dataset.c; saveOpt(); showCar(); drawMenu(); });
   $('levels').querySelectorAll('button').forEach(b => b.onclick = () => { opt.level = +b.dataset.l; saveOpt(); drawMenu(); });
 }
-const pickCar = d => { opt.car = TYPES[(TYPES.indexOf(opt.car) + d + TYPES.length) % TYPES.length]; saveOpt(); showCar(); drawMenu(); };
+const pickCar = d => { opt.car = TYPES[(TYPES.indexOf(opt.car) + d + TYPES.length) % TYPES.length]; opt.color = colorOf(opt.car); saveOpt(); showCar(); drawMenu(); };
 $('cPrev').onclick = () => pickCar(-1); $('cNext').onclick = () => pickCar(1);
 $('bRace').onclick = () => startRace(false); $('bTrial').onclick = () => startRace(true); $('bHome').onclick = goLauncher;
 $('bAgain').onclick = () => mp.on ? startRound() : startRace(trial); $('bMenu').onclick = $('bQuit').onclick = () => mp.code ? leaveRoom() : toMenu(); $('bCam').onclick = () => { camMode ^= 1; camSnap = true; }; $('bReset').onclick = () => rescue(me);
