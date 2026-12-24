@@ -81,34 +81,3 @@ class Parked {
 }
 
 /* ---------- 보행자 ---------- */
-class People {
-  constructor(scene, signals, n){
-    this.sig = signals; this.R = rng(99); this.list = []; const mk = (g, m, k) => { const q = new THREE.InstancedMesh(g, m, n*k); q.frustumCulled = false; q.castShadow = true; scene.add(q); return q; }, mt = o => weather(new THREE.MeshStandardMaterial(Object.assign({roughness:.85}, o)));
-    const lathe = (pts, sx, sz) => { const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), 12); g.scale(sx, 1, sz); g.computeVertexNormals(); return g; };
-    this.torso = mk(lathe([[0,.80],[.17,.82],[.185,.95],[.17,1.1],[.205,1.3],[.215,1.42],[.15,1.5],[.06,1.53],[0,1.53]], 1.05, .66), mt({}), 1); this.head = mk(new THREE.SphereGeometry(.112, 14, 10).scale(.9, 1.15, 1).translate(0, 1.66, .01), mt({roughness:.6}), 1); this.hair = mk(new THREE.SphereGeometry(.125, 14, 8, 0, 7, 0, 1.75).rotateX(-.35).translate(0, 1.685, -.012), mt({}), 1);
-    this.leg = mk(lathe([[0,0],[.052,.01],[.05,.09],[.058,.38],[.072,.6],[.085,.84],[0,.86]].map(p => [p[0], p[1]-.84]), 1, 1.1), mt({}), 2); this.shoe = mk(new THREE.BoxGeometry(.095, .075, .25).translate(0, -.80, .045), mt({color:0x24262a}), 2); this.arm = mk(lathe([[0,0],[.034,.01],[.04,.12],[.045,.3],[.058,.55],[.03,.6],[0,.61]].map(p => [p[0], p[1]-.58]), 1, 1), mt({}), 2);
-    this.umb = mk(new THREE.ConeGeometry(.62, .28, 10, 1, true).translate(0, 2.12, .1), mt({side:THREE.DoubleSide, roughness:.4}), 1);
-    /* 횡단보도: 양 끝 자리와 어느 블록에 닿는지 */
-    this.cross = []; for(const e of City.edges){ if(e.b.out.filter(Boolean).length < 3) continue; const f = s => City.at(e, e.s1 + 3.3, s*(e.half + 1.5)), A = f(1), B = f(-1); this.cross.push({n:e.b.id, A, B, ba:this.blockAt(A), bb:this.blockAt(B)}); }
-    const C = new THREE.Color(), R = this.R; for(let i = 0; i < n; i++){ const kid = R() < .28, p = {i, h:kid ? .66 + R()*.12 : .93 + R()*.12, v:1.05 + R()*.5, ph:R()*7, road:false, st:'walk', x:0, z:0, yaw:0, jump:0}; this.list.push(p);
-      this.torso.setColorAt(i, C.setHSL(R(), .25 + R()*.45, .18 + R()*.42)); const sk = C.clone().setHSL(.07, .45, .55 + R()*.15); this.head.setColorAt(i, sk); this.hair.setColorAt(i, C.setHSL(.06, .3, .03 + R()*.06)); const lg = new THREE.Color().setHSL(.6, .25, .06 + R()*.3), ar = new THREE.Color(); this.torso.getColorAt(i, ar); for(const s of [0,1]){ this.leg.setColorAt(i*2+s, lg); this.arm.setColorAt(i*2+s, ar); } this.umb.setColorAt(i, C.setHSL(R(), .7, .42)); }
-  }
-  blockAt([x, z]){ return City.blocks.find(b => x > b.x0-1 && x < b.x1+1 && z > b.z0-1 && z < b.z1+1); }
-  /* 보도를 따라 도는 네모 길 */
-  loop(b, d, u){ const x0 = b.x0+d, x1 = b.x1-d, z0 = b.z0+d, z1 = b.z1-d, w = x1-x0, h = z1-z0, L = 2*(w+h); u = ((u % L) + L) % L; if(u < w) return [x0+u, z0, 1, 0]; u -= w; if(u < h) return [x1, z0+u, 0, 1]; u -= h; if(u < w) return [x1-u, z1, -1, 0]; u -= w; return [x0, z1-u, 0, -1]; }
-  place(p, px, pz, first){ for(let q = 0; q < 30; q++){ const b = City.blocks[Math.floor(this.R()*City.blocks.length)], u = this.R()*900, d = 1.9 + this.R()*1.1, [x, z] = this.loop(b, d, u), r = Math.hypot(x-px, z-pz); if(r > 120 || r < (first ? 4 : 60)) continue; Object.assign(p, {b, u, d, dir:this.R() < .5 ? 1 : -1, st:'walk', x, z, road:false, cool:this.R()*8}); return; } p.st = 'off'; }
-  step(dt, px, pz, me){
-    for(const p of this.list){ if(p.st === 'off' || Math.hypot(p.x-px, p.z-pz) > 135){ if(this.R() < .2) this.place(p, px, pz); if(p.st === 'off') continue; } let v = p.v; p.cool -= dt; p.jump = Math.max(0, p.jump - dt);
-      if(p.st === 'walk'){ p.u += p.dir*v*dt; const [x, z, dx, dz] = this.loop(p.b, p.d, p.u); p.x = x; p.z = z; p.want = Math.atan2(dx*p.dir, dz*p.dir);
-        if(p.cool < 0) for(const c of this.cross){ const s = c.ba === p.b && Math.hypot(c.A[0]-x, c.A[1]-z) < 1.5 ? 1 : c.bb === p.b && Math.hypot(c.B[0]-x, c.B[1]-z) < 1.5 ? -1 : 0; if(!s) continue; p.cool = 9; if(c.ba && c.bb && this.R() < .55){ p.st = 'wait'; p.c = c; p.from = s > 0 ? c.A : c.B; p.to = s > 0 ? c.B : c.A; p.nb = s > 0 ? c.bb : c.ba; p.off = (this.R()-.5)*2.4; } break; } }
-      else if(p.st === 'wait'){ v = 0; const S = this.sig[p.c.n]; S.walkAsk = 1; p.want = Math.atan2(p.to[0]-p.from[0], p.to[1]-p.from[1]); if(S.st === 'w' && S.t > .5 && S.t < 2.4){ p.st = 'go'; p.t = 0; p.a = [p.x, p.z]; const l = Math.hypot(p.to[0]-p.from[0], p.to[1]-p.from[1]), nx = -(p.to[1]-p.from[1])/l, nz = (p.to[0]-p.from[0])/l; p.e = [p.to[0] + nx*p.off, p.to[1] + nz*p.off]; p.len = Math.hypot(p.e[0]-p.a[0], p.e[1]-p.a[1]); } }
-      else if(p.st === 'go'){ v = p.fast || 1.75; const fwd = [(p.e[0]-p.a[0])/p.len, (p.e[1]-p.a[1])/p.len]; let ok = true; if(p.fast && p.t < p.len*.12){} else if(me && me.speed > .7){ const r = [me.x-p.x, me.z-p.z], d = r[0]*fwd[0] + r[1]*fwd[1], s = Math.abs(r[0]*fwd[1] - r[1]*fwd[0]); if(d > -1.4 && d < 3.6 && s < 3.6 + me.speed*.7 && !p.fast) ok = false; if(Math.hypot(...r) < 3.2){ p.t = Math.max(0, p.t - dt*4.5); p.jump = .5; } } if(ok) p.t += v*dt; else v = 0; const k = p.t/p.len; p.x = lerp(p.a[0], p.e[0], k); p.z = lerp(p.a[1], p.e[1], k); p.want = Math.atan2(...fwd); p.road = City.inside(p.x, p.z) < .1;
-        if(k >= 1){ p.st = 'walk'; p.fast = 0; p.road = false; p.b = p.nb; let bu = 0, bd = 1e9; for(let u = 0; u < 900; u += 1){ const [x, z] = this.loop(p.b, p.d, u), d = Math.hypot(x-p.x, z-p.z); if(d < bd){ bd = d; bu = u; } } p.u = bu; p.cool = 12; } }
-      let a = p.want - p.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); p.yaw += a*Math.min(1, dt*6); p.ph += v*dt*4.6/p.h; p.sw = v ? Math.min(.62, v*.38) : (p.sw || 0)*.8; }
-  }
-  draw(rain){ const T = this.T || (this.T = {a:new THREE.Matrix4(), b:new THREE.Matrix4(), c:new THREE.Matrix4()}), {a, b, c} = T, Z = this.zero || (this.zero = new THREE.Matrix4().makeScale(0,0,0)); 
-    for(const p of this.list){ const i = p.i; if(p.st === 'off'){ for(const m of [this.torso, this.head, this.hair, this.umb]) m.setMatrixAt(i, Z); for(const m of [this.leg, this.shoe, this.arm]){ m.setMatrixAt(i*2, Z); m.setMatrixAt(i*2+1, Z); } continue; }
-      const s = Math.sin(p.ph)*p.sw, y = (p.road ? .01 : CURB) + Math.abs(Math.cos(p.ph))*.025 + Math.sin(Math.min(1, p.jump*2)*Math.PI)*.12, h = p.h, wd = h < .8 ? h*1.14 : h; a.makeRotationY(p.yaw).scale(WS.set(wd, h, wd)).setPosition(p.x, y, p.z); for(const m of [this.torso, this.head, this.hair]) m.setMatrixAt(i, a); this.umb.setMatrixAt(i, rain ? a : Z);
-      for(const q of [0,1]){ const k = q ? -1 : 1; b.makeRotationX(-s*k).setPosition(.09*k, .84, 0); c.multiplyMatrices(a, b); this.leg.setMatrixAt(i*2+q, c); this.shoe.setMatrixAt(i*2+q, c); b.makeRotationX(rain && q ? -2.2 : s*k*.8).setPosition(.235*k, 1.44, 0); c.multiplyMatrices(a, b); this.arm.setMatrixAt(i*2+q, c); } }
-    for(const m of [this.torso, this.head, this.hair, this.leg, this.shoe, this.arm, this.umb]) m.instanceMatrix.needsUpdate = true; }
-}

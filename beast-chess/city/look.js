@@ -38,7 +38,7 @@ function weather(mat, kind){
   mat.onBeforeCompile = (s, r) => { if(old) old.call(mat, s, r); Object.assign(s.uniforms, {uWet:WX.wet, uSnow:WX.snow, uRain:WX.rain, uTime:WX.time, uRefl:WX.refl, uReflOn:WX.reflOn, uReflM:WX.reflM, uXL:WX.xl, uZL:WX.zl});
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <project_vertex>', `#include <project_vertex>
       { vec4 wq = vec4(transformed, 1.); vec3 wn = objectNormal;\n#ifdef USE_INSTANCING\n wq = instanceMatrix*wq; wn = mat3(instanceMatrix)*wn;\n#endif\n vWp = (modelMatrix*wq).xyz; vWn = mat3(modelMatrix)*wn; }`);
-    const body = kind === 'road' || kind === 'mark' ? GL_ROAD.replace(/IS_MARK/g, kind === 'mark' ? '1.' : '0.') : GL_GEN.replace('LEAF', kind === 'leaf' ? 'wt *= .3; sn = uSnow*smoothstep(.30, .85, up*.75 + ns(vWp.xz*3.1 + vWp.y*2.3)*.55 - .1)*.8;' : '').replace('WALK', kind === 'walk' ? 'diffuseColor.rgb *= .84 + .32*fb(vWp.xz*.11);' : '');
+    const body = kind === 'road' || kind === 'mark' ? GL_ROAD.replace(/IS_MARK/g, kind === 'mark' ? '1.' : '0.') : GL_GEN.replace('LEAF', kind === 'leaf' ? 'wt *= .3; sn = uSnow*smoothstep(.30, .85, up*.75 + ns(vWp.xz*3.1 + vWp.y*2.3)*.55 - .1)*.8;' : kind === 'person' ? 'sn *= .16; wt *= .45;' : '').replace('WALK', kind === 'walk' ? 'diffuseColor.rgb *= .84 + .32*fb(vWp.xz*.11);' : '');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + GL_NOISE).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{' + body + '}'); };
   mat.customProgramCacheKey = () => 'wx' + kind; return mat;
 }

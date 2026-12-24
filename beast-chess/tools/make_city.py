@@ -7,7 +7,7 @@ rd = lambda *p: open(os.path.join(HERE, *p), encoding='utf-8').read()
 page, race = rd('city', 'page.html'), rd('racing', 'page.html')
 assert page.count('<!--SCRIPTS-->') == 1 and page.count('/*BASE*/') == 1
 page = page.replace('/*BASE*/', re.search(r'<style>\n(.*?)</style>', race, re.S).group(1))
-R = ['base.js', 'car.js', 'models.js']; A = ['map.js', 'traffic.js', 'look.js', 'build.js', 'carview.js', 'wild.js', 'setup.js']; F = ['fx.js', 'audio.js', 'input.js']
+R = ['base.js', 'car.js', 'models.js']; A = ['map.js', 'traffic.js', 'look.js', 'build.js', 'carview.js', 'people.data.js', 'people.js', 'wild.js', 'setup.js']; F = ['fx.js', 'audio.js', 'input.js']
 img = {}
 for f in sorted(os.listdir(os.path.join(HERE, 'city', 'img'))):
     img[f.split('.')[0]] = 'data:image/jpeg;base64,' + base64.b64encode(open(os.path.join(HERE, 'city', 'img', f), 'rb').read()).decode()
