@@ -27,7 +27,7 @@ function doGet(e) {
     return ContentService.createTextOutput(api(String(e.parameter.api), payload))
       .setMimeType(ContentService.MimeType.JSON);
   }
-  var PAGES = { chickenrun: '치킨런', racing: '그랑프리 레이싱' };
+  var PAGES = { chickenrun: '치킨런', racing: '그랑프리 레이싱', city: '도시 운전' };
   if (e && e.parameter && PAGES.hasOwnProperty(e.parameter.page)) {
     return HtmlService.createHtmlOutputFromFile(e.parameter.page)
       .setTitle(PAGES[e.parameter.page])

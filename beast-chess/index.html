@@ -502,9 +502,10 @@ input{font-family:inherit;color:var(--ink)}
 .gcard.chess .gi{background:linear-gradient(135deg,#9cc8ff,#ffb8d8)}
 .gcard.chicken .gi{background:linear-gradient(160deg,#9fe3ff 0 55%,#9be36a 55%);font-size:clamp(64px,20vw,110px);line-height:1}
 .gcard.racing .gi{background:linear-gradient(170deg,#8fc4f2 0 48%,#7fae4c 48% 60%,#565a61 60%);font-size:clamp(64px,20vw,110px);line-height:1}
-.gcard.racing{animation-delay:.2s}
+.gcard.city .gi{background:linear-gradient(170deg,#a9d4f5 0 62%,#565a61 62%);font-size:clamp(64px,20vw,110px);line-height:1}
+.gcard.racing{animation-delay:.2s}.gcard.city{animation-delay:.3s}
 .launcher .games .gcard:nth-child(3):last-child{grid-column:1/-1;justify-self:center;width:calc(50% - clamp(6px,1.5vw,12px))}
-@media (min-aspect-ratio:1/1){.launcher .games{grid-template-columns:repeat(3,minmax(0,1fr));max-width:820px}.launcher .games .gcard:nth-child(3):last-child{grid-column:auto;width:100%}.gcard .gi{width:min(24vw,34vh,170px);height:min(24vw,34vh,170px)}.gcard.chicken .gi,.gcard.racing .gi{font-size:min(16vw,22vh,110px)}}
+@media (min-aspect-ratio:1/1){.launcher .games{grid-template-columns:repeat(4,minmax(0,1fr));max-width:960px}.launcher .games .gcard:nth-child(3):last-child{grid-column:auto;width:100%}.gcard .gi{width:min(18vw,28vh,170px);height:min(18vw,28vh,170px)}.gcard.chicken .gi,.gcard.racing .gi,.gcard.city .gi{font-size:min(12vw,18vh,110px)}}
 .gcard .gn{font-family:'Black Han Sans',sans-serif;font-size:clamp(22px,6vw,32px)}
 .gcard small{font-size:clamp(13px,3.6vw,16px);opacity:.75}
 .to-launch{position:absolute;left:10px;top:10px;z-index:2;background:#fff;border:3px solid var(--ink);border-radius:12px;
@@ -557,6 +558,7 @@ input{font-family:inherit;color:var(--ink)}
     <button class="gcard chess" id="gChess"><div class="gi" id="gChessIcon"></div><div class="gn">체스</div><small>캐릭터 체스 대결</small></button>
     <button class="gcard chicken" id="gChicken"><div class="gi">🐥</div><div class="gn">치킨런</div><small>꼬꼬의 길 건너기</small></button>
     <button class="gcard racing" id="gRacing"><div class="gi">🏎️</div><div class="gn">레이싱</div><small>진짜 같은 자동차 경주</small></button>
+    <button class="gcard city" id="gCity"><div class="gi">🚦</div><div class="gn">도시 운전</div><small>신호 지키며 목적지까지</small></button>
   </div>
 </div>
 
@@ -3208,6 +3210,7 @@ function openGame(page){
 $('gChess').onclick = () => { SFX.pick(); hide('launcher'); };
 $('gChicken').onclick = () => { SFX.pick(); openChickenRun(); };
 $('gRacing').onclick = () => { SFX.pick(); openGame('racing'); };
+$('gCity').onclick = () => { SFX.pick(); openGame('city'); };
 $('toLaunch').onclick = () => { showLevels(false); showLauncher(); };
 
 const savedRoom = store.get('bc_room', true);

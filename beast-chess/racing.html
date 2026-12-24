@@ -181,8 +181,8 @@ class Car {
     this.spec = CARS[type]; this.type = type;
     this.w = [0,1,2,3].map(i => ({fx:i<2 ? this.spec.a : -this.spec.b, ly:i%2 ? -this.spec.tw : this.spec.tw, comp:0, y:0, load:0, spin:0, slide:0, surf:0, lock:false}));   // 앞왼 앞오 뒤왼 뒤오
     this.input = {gas:0, brake:0, steer:0, hand:false};
-    this.assist = {limit:0, esc:1};
-    this.place(0, 0);
+    this.assist = {limit:0, esc:1}; this.wx = 1;
+    if(!this.T) this.place(0, 0);
   }
   place(i, d){
     const T = Track; i = T.at(i);
@@ -192,7 +192,7 @@ class Car {
     this.steer = 0; this.gear = 1; this.rpm = 900; this.shift = 0; this.fwd = 0; this.lat = 0; this.air = 0; this.hit = 0; this.ax = 0; this.ay = 0; this.beta = 0; this.revT = 0;
   }
   step(dt){
-    const S = this.spec, I = this.input, T = Track;
+    const S = this.spec, I = this.input, T = this.T || Track, C = T.city, wx = this.wx;      // T.city: 도시 땅 (신호등 도시 모드), wx: 비·눈 때 노면이 잡아주는 힘
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), lx = fz, lz = -fx;           // 앞·왼쪽 방향
     let u = this.vx*fx + this.vz*fz, v = this.vx*lx + this.vz*lz;
     const speed = Math.hypot(u, v), moving = speed > 5 && u > 0;
@@ -224,7 +224,7 @@ class Car {
     for(let n = 0; n < 4; n++){
       const w = this.w[n], px = this.x + fx*w.fx + lx*w.ly, pz = this.z + fz*w.fx + lz*w.ly;
       const p = T.project(px, pz, this.i), g = T.heightAt(p.i, p.ds, p.d), ad = Math.abs(p.d);
-      w.surf = ad < ROAD_HALF ? 0 : ad < ROAD_HALF + KERB ? 1 : 2;
+      w.surf = C ? C.surf(px, pz) : ad < ROAD_HALF ? 0 : ad < ROAD_HALF + KERB ? 1 : 2;
       const corner = this.y + this.pitch*w.fx + this.roll*w.ly;                          // pitch +: 앞이 들림, roll +: 왼쪽이 들림
       const stat = S.m*G9/4/S.k, comp = clamp(S.cg + g - corner + stat, 0, REST);        // 가만히 서 있으면 딱 stat 만큼 눌려요
       const cr = (comp - w.comp) / dt; w.comp = comp; w.y = g;
@@ -234,7 +234,7 @@ class Car {
       contacts++;
       const cu = u - this.r*w.ly, cv = v + this.r*w.fx;                                   // 바퀴 자리의 속도
       const st = n < 2, wu = st ? cu*cosS + cv*sinS : cu, wv = st ? cv*cosS - cu*sinS : cv;
-      let mu = (w.surf === 0 ? 1 : w.surf === 1 ? .94 : S.grass) * S.mu * (st ? 1 : S.rear) * (1 - .06*(N/(S.m*G9/4) - 1));
+      let mu = (w.surf === 0 ? 1 : w.surf === 1 ? .94 : S.grass) * S.mu * (st ? 1 : S.rear) * (1 - .06*(N/(S.m*G9/4) - 1)) * wx;
       const cap = mu * N; let long = 0, latF;
       w.lock = !st && I.hand;
       if(w.lock){                                                                         // 핸드브레이크: 뒷바퀴가 잠겨 쭉 미끄러져요
@@ -264,7 +264,7 @@ class Car {
     down -= .28*u*u;                                                                      // 빠를수록 바닥에 붙어요
     // 차체 자세 제어: 살짝 도와줘서 아이들도 덜 돌아요
     if(contacts && this.assist.esc && !I.hand && speed > 6){
-      const ideal = clamp(u * Math.tan(this.steer) / (S.a+S.b), -11/Math.max(u, 5), 11/Math.max(u, 5));
+      const ideal = clamp(u * Math.tan(this.steer) / (S.a+S.b), -11*wx/Math.max(u, 5), 11*wx/Math.max(u, 5));
       Mz += clamp((ideal - this.r) * S.Iz * 3.2 * this.assist.esc, -7000, 7000);
     }
     Mz -= this.r * S.Iz * .25;
@@ -286,6 +286,7 @@ class Car {
   impulse(jx, jz, rx, rz){ this.vx += jx/this.spec.m; this.vz += jz/this.spec.m; this.r += (rz*jx - rx*jz) / this.spec.Iz; }
   invMass(nx, nz, rx, rz){ const c = rz*nx - rx*nz; return 1/this.spec.m + c*c/this.spec.Iz; }
   walls(){
+    if(this.T) return;                                                                    // 도시에서는 건물·기둥 충돌을 따로 계산해요
     if(Math.abs(this.d) < WALL - 2.6) return;
     const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw), T = Track;
     for(let c = 0; c < 4; c++){
