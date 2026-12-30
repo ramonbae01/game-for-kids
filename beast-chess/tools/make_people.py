@@ -92,7 +92,8 @@ CAST = [
  ('girl',    dict(sex='female', ages={'child':.72,'baby':.28}, extra={'head/head-round':.4}),             'young_asian_female', 'female_casualsuit01', 'shoes05', 'ponytail01', BLACK, [[.90,.52,.60],[.95,.80,.35],[.86,.86,.84],[.55,.70,.88]]),
  ('girl2',   dict(sex='female', ages={'child':.9,'baby':.1}, extra={'head/head-oval':.4}),                'young_asian_female', 'male_casualsuit02', 'shoes05', 'bob02', BLACK, [[.90,.52,.60],[.60,.50,.78],[.86,.86,.84],[.40,.66,.60]]),
 ]
-TRIS = dict(skin=1500, eyes=60, brow=110, hair=1600, cloth=1700, shoe=360)
+TRIS = dict(skin=1500, eyes=60, brow=110, hair=1600, cloth=1700, shoe=360, vest=760, helm=520, gog=140)
+LOWT = dict(skin=520, eyes=30, brow=0, hair=950, cloth=800, shoe=120, vest=200, helm=130, gog=40); DRESS = None      # DRESS: 옷을 더 입히는 함수 (make_crew.py가 써요)
 
 def islands(ft):                                                                 # 무늬 그림에서 서로 붙은 조각끼리 묶기
     p = np.arange(ft.max()+1)
@@ -150,6 +151,7 @@ def build(spec):
     C['up'] = up
     if cl in ('male_casualsuit02','male_casualsuit04','male_casualsuit06','female_casualsuit01'):
         m = np.zeros(cim.shape[:2], np.uint8); [cv2.fillConvexPoly(m, np.round(np.c_[C['uv'][q][:, 0], 1-C['uv'][q][:, 1]]*512).astype(np.int32), 1) for q in C['ft'][up]]; C['im'] = plain(cim, cv2.dilate(m, np.ones((5, 5), np.uint8)).astype(bool))
+    if DRESS: parts = DRESS(name, V, parts, C, S, H, waist)
     # ---------- 무늬 조각들을 512 그림 한 장에 ----------
     rects = []
     for p in parts:
@@ -183,7 +185,7 @@ def build(spec):
         def simp(idx, want, uw=.6):
             if len(idx) <= want*3: return idx
             d = np.zeros(len(idx), np.uint32); k = mo.simplify_with_attributes(d, idx, pv, at, np.array([.35, .35, .35, uw, uw], np.float32), target_index_count=want*3, target_error=1.); return d[:k]
-        a = simp(idx, TRIS[p['k']]); lo = {'skin':520, 'eyes':30, 'brow':0, 'hair':950, 'cloth':800, 'shoe':120}[p['k']]; b = simp(a, lo, .6 if p['k'] == 'hair' else 1.5) if lo else a[:0]
+        a = simp(idx, TRIS[p['k']]); lo = LOWT[p['k']]; b = simp(a, lo, .6 if p['k'] == 'hair' else 1.5) if lo else a[:0]
         us = np.unique(a); re = np.zeros(len(uq), np.uint32); re[us] = np.arange(len(us)); a = mo_cache(re[a], len(us)); b = re[b]; rng.append([p['k'], sum(map(len, I0)), len(a)]); I0.append(a+base); I1.append(b+base); base += len(us)
         D['p'].append(pv[us]); D['n'].append(pn[us]); D['u'].append(pu[us]); D['m'].append(uq[us, 2]*255); D['j'].append(p['j'][uq[us, 0]])
     P, Nn, U, M, J = [np.concatenate(D[k]) for k in 'pnumj']; P = (P - [0, ground, 0])/10; joints = np.array([(V[SK['joints'][HEADJ[b]]].mean(0) - [0, ground, 0])/10 for b in BONES]); ji = np.argsort(-J, axis=1)[:, :3]; jw = np.take_along_axis(J, ji, 1); jw = np.round(jw/jw.sum(1, keepdims=True)*255); jw[:, 0] = 255 - jw[:, 1:].sum(1)

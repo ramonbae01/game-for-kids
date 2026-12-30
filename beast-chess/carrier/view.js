@@ -1,0 +1,16 @@
+/* =========================================================
+   🎞️ 화면 만들기: 넓은 밝기로 그린 장면 → 번짐 → 눈에 보이는 밝기로
+   ========================================================= */
+const FINF = `out vec4 o; in vec2 vUv; uniform sampler2D uTex, uB1, uB2; uniform float uExp, uG, uFade, uT, uRed; uniform vec2 uPx;
+  vec3 aces(vec3 x){ mat3 a = mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777), b = mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); x = a*x; x = (x*(x + .0245786) - .000090537)/(x*(.983729*x + .4329510) + .238081); return clamp(b*x, 0., 1.); }
+  void main(){ vec3 c = texture(uTex, vUv).rgb; c += texture(uB1, vUv).rgb*.10 + texture(uB2, vUv).rgb*.14; c *= uExp; vec2 q = vUv - .5; float v = dot(q, q); c *= 1. - v*.42; c = aces(c*1.35); c = pow(c, vec3(1./2.2)); c = mix(c, c*c*(3. - 2.*c), .28);
+    float l = dot(c, vec3(.3,.59,.11)); c = mix(c, vec3(l), clamp(uG*1.6, 0., 1.)); c *= 1. - smoothstep(.95 - uG*.95, 1.05 - uG*.8, length(q)*1.6)*clamp(uG*3., 0., 1.); c = mix(c, vec3(l*.6 + .2, c.gb*.3), uRed);
+    c += (fract(sin(dot(gl_FragCoord.xy + uT*61., vec2(12.9898, 78.233)))*43758.5453) - .5)*.018; o = vec4(c*uFade, 1.); }`;
+const BLF = `out vec4 o; in vec2 vUv; uniform sampler2D uTex; uniform vec2 uPx; uniform float uTh; void main(){ vec3 s = vec3(0.); float w = 0.; for(int i = -2; i <= 2; i++) for(int j = -2; j <= 2; j++){ float k = exp(-float(i*i + j*j)*.32); vec3 c = texture(uTex, vUv + vec2(i, j)*uPx).rgb; c = min(c, vec3(uTh > 0. ? 60./max(uTh, .001) : 1e4)); if(uTh > 0.){ float l = max(c.r, max(c.g, c.b))*uTh; c *= smoothstep(.9, 2.2, l); } s += c*k; w += k; } o = vec4(s/w, 1.); }`;
+class View {
+  constructor(r, q){ this.r = r; this.q = q; const t = () => ({uTex:{value:null}, uPx:{value:new THREE.Vector2()}, uTh:{value:0}}); this.b = new Pass(BLF, t()); this.f = new Pass(FINF, {uTex:{value:null}, uB1:{value:null}, uB2:{value:null}, uExp:{value:.1}, uG:{value:0}, uFade:{value:1}, uRed:{value:0}, uT:{value:0}, uPx:{value:new THREE.Vector2()}}); this.cp = new Pass(`out vec4 o; in vec2 vUv; uniform sampler2D uTex; void main(){ o = texture(uTex, vUv); }`, {uTex:{value:null}});
+    const o = {depthBuffer:true, samples:q.msaa}; this.world = hdrRT(4, 4, o); this.near = hdrRT(4, 4, o); this.b1 = hdrRT(4, 4); this.b2 = hdrRT(4, 4); this.b3 = hdrRT(4, 4); }
+  size(w, h){ this.w = w; this.h = h; this.world.setSize(w, h); this.near.setSize(w, h); this.b1.setSize(w >> 2, h >> 2); this.b2.setSize(w >> 4, h >> 4); this.b3.setSize(w >> 5, h >> 5); }
+  finish(src, exp, g, t){ const r = this.r, b = this.b.m.uniforms, bl = (s, d, th) => { b.uTex.value = s.texture; b.uPx.value.set(1.4/s.width, 1.4/s.height); b.uTh.value = th; this.b.run(r, d); }; bl(src, this.b1, exp); b.uTh.value = 0; bl(this.b1, this.b2, 0); bl(this.b2, this.b3, 0); const f = this.f.m.uniforms; f.uTex.value = src.texture; f.uB1.value = this.b1.texture; f.uB2.value = this.b3.texture; f.uExp.value = exp; f.uG.value = g || 0; f.uT.value = t % 10; this.f.run(r, null); }
+}
+const QUAL = {low:{div:5, steps:14, sea:[70, 96], aniso:2, msaa:0, sh:1024, px:.62}, mid:{div:4, steps:20, sea:[100, 144], aniso:4, msaa:2, sh:1536, px:.80}, high:{div:4, steps:30, sea:[140, 200], aniso:8, msaa:4, sh:2048, px:1}};
