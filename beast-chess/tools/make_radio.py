@@ -5,7 +5,7 @@
 import json, os, subprocess, sys
 import numpy as np, sherpa_onnx
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); VD = sys.argv[1]; SR = 22050; rng = np.random.default_rng(3)
-W = {'L': ('joe', 1.12), 'P': ('bryce', 1.10), 'B': ('norman', 1.0), 'M': ('john', 1.05), 'A': ('kristin', 1.0)}
+W = {'L': ('joe', 1.12), 'P': ('bryce', 1.10), 'B': ('norman', 1.0), 'M': ('john', 1.05), 'A': ('kristin', 1.0), 'T': ('norman', 1.06), 'D': ('joe', 1.06)}   # T=급유기, D=편대장
 T = '''rb|L|Roger ball.|로저 볼 (볼 확인, 계속 오세요)
 rba|L|Roger ball, auto.|로저 볼, 자동 출력
 contact|L|Paddles contact.|패들즈(착함 신호장교)가 유도합니다
@@ -87,7 +87,29 @@ miss|M|Three zero five, climb straight ahead, angels one point two.|305, 곧장 
 alt|A|Altitude. Altitude.|고도! 고도!
 bingo|A|Bingo. Bingo.|연료가 돌아갈 만큼만 남았어요
 pull|A|Pull up. Pull up.|기수를 드세요!
-bettyp|A|Power. Power.|출력! 출력!'''
+bettyp|A|Power. Power.|출력! 출력!
+cyin|M|Three zero five, low level route is hot. Cleared in. Watch the terrain.|305, 저고도 비행로에 들어가도 좋습니다. 지형을 조심하세요
+cyhalf|M|Three zero five, halfway. Looking good.|305, 절반 지났습니다. 좋아요
+cyout|M|Three zero five, route complete. Nice flying.|305, 비행로를 마쳤습니다. 멋진 비행이었어요
+tkhi|T|Three zero five, Texaco. Cleared to pre contact.|305, 여기는 급유기 텍사코. 급유 준비 위치로 오세요
+tkcl|T|Three zero five, cleared to plug.|305, 바구니에 연결해도 좋습니다
+tkcon|T|Contact. Push it in.|연결됐어요. 조금 더 앞으로 미세요
+tkflow|T|Good flow.|연료가 잘 들어갑니다
+tkhalf|T|One thousand pounds passed.|1,000파운드 들어갔습니다
+tkdone|T|Two thousand pounds passed. Cleared to disconnect.|2,000파운드 완료. 연결을 풀어도 좋습니다
+tkback|T|Back it out slowly.|천천히 뒤로 빠지세요
+tkmiss|T|Missed. Back out and try again.|빗나갔어요. 뒤로 물러났다가 다시
+tkbye|T|Clear of the basket. See you next time.|바구니에서 떨어졌습니다. 다음에 또 봐요
+fmhi|D|Dash two, lead. Join on my right wing.|2번기, 여기는 편대장. 내 오른쪽 날개로 오세요
+fmin|D|Two's in position. Looking good.|2번기 제자리. 좋아요
+fmleft|D|Lead's turning left.|편대장, 왼쪽으로 돕니다
+fmright|D|Lead's turning right.|편대장, 오른쪽으로 돕니다
+fmup|D|Lead's climbing.|편대장, 올라갑니다
+fmdown|D|Lead's descending.|편대장, 내려갑니다
+fmout|D|Rolling out.|수평으로 돌아옵니다
+fmwide|D|Two, you're wide. Move in.|2번기, 너무 멀어요. 가까이
+fmclose|D|Two, too close. Back off.|2번기, 너무 가까워요. 떨어지세요
+fmend|D|Nice work, two. Break, break.|잘했어요, 2번기. 편대 해산!'''
 M = {}
 def tts(w):
     if w not in M:
