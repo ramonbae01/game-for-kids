@@ -94,4 +94,4 @@ def card(f, t, seed):
     a = a * (1 - m) + np.clip(fig, 0, 255) * m; vg = 1 - .45 * np.clip(np.hypot(U - .5, (V - .5)) * 1.5 - .35, 0, 1)[..., None]; return im(a * vg)
 if __name__ == '__main__':
     o = os.path.join(R, 'cards/art'); os.makedirs(o, exist_ok=True); d = json.load(open(os.path.join(R, 'cards/starters.json'), encoding='utf-8'))
-    for q in d['기본'] + d['상대']: card(os.path.join(R, 'characters', q[0] + '.webp'), q[2], int(q[0][1:]) + 7).save(os.path.join(o, 's' + q[0][1:] + '.webp'), quality=80, method=6)
+    for q in d['기본'] + d['상대']: card(os.path.join(R, 'characters', q[0] + '.webp'), q[2], int(q[0][1:]) + 7).resize((400, 560), Image.LANCZOS).save(os.path.join(o, 's' + q[0][1:] + '.webp'), quality=62, method=6)   # Apps Script 는 프로젝트 전체가 10MB 를 넘으면 저장이 안 돼서 작게
