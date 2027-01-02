@@ -5,15 +5,11 @@
    - CARD_CODE          : 부모님이 정하는 가족 암호   ← 꼭 필요 (모르는 사람이 AI 요금을 쓰지 못하게)
    - GEMINI_API_KEY     : 그림은 Gemini 가 먼저 그리고, 실패하면 Claude 가 그려요. 없으면 처음부터 Claude
    - CARD_PAINTER       : claude 라고 쓰면 Gemini 를 쓰지 않아요
-   - CARD_DAILY         : 하루에 만들 수 있는 카드 수 (없으면 20)
    - CLAUDE_MODEL(분석) / CLAUDE_ART_MODEL(그림) / GEMINI_IMAGE_MODEL : AI 모델 바꾸기 (없으면 아래 기본값)
    ========================================================= */
 var CC_MAX_ = 60, CC_CLAUDE_ = 'claude-haiku-5-5', CC_ART_ = 'claude-sonnet-5-6', CC_GEMINI_ = 'gemini-3.1-flash-image';
 var CC_LOOK_ = { water: 'splashing ocean waves and glowing water drops', fire: 'roaring flames and flying embers', grass: 'lush magical jungle with swirling leaves', mystic: 'purple cosmic magic, stars and glowing runes', power: 'shattering rocks and a dusty orange canyon', electric: 'crackling yellow lightning in a neon storm' };
 function ccProp_(k) { return String(props_().getProperty(k) || '').trim(); }
-function ccDay_() { return Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyyMMdd'); }
-function ccLimit_() { var n = Math.floor(Number(ccProp_('CARD_DAILY')) || 20); return Math.max(1, Math.min(500, n)); }
-function ccUsed_() { var v = ccProp_('CC_DAY').split(':'); return v[0] === ccDay_() ? Number(v[1]) || 0 : 0; }
 function ccSha_(s) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s)); }
 function ccOpen_(u) { var c = ccProp_('CARD_CODE'); return !!c && ccProp_('CP_' + u.id) === ccSha_(c); }
 function ccIds_(uid) { return JSON.parse(ccProp_('CL_' + uid) || '[]'); }
@@ -23,8 +19,8 @@ function ccCard_(id) {
   return s ? JSON.parse(s) : null;
 }
 function ccPub_(c) { return { id: c.id, n: c.n, t: c.t, r: c.r, hp: c.hp, rt: c.rt, mv: c.mv, fl: c.fl, d: c.d }; }
-function ccStatus_(u) {
-  return { ready: !!(ccProp_('ANTHROPIC_API_KEY') && ccProp_('CARD_CODE')), art: true, open: ccOpen_(u), left: Math.max(0, ccLimit_() - ccUsed_()), max: CC_MAX_ };
+function ccStatus_(u) {       // left: 하루 제한은 없앴어요 (예전 앱 화면에 '오늘 ∞장'으로 보이게만 남겨요)
+  return { ready: !!(ccProp_('ANTHROPIC_API_KEY') && ccProp_('CARD_CODE')), art: true, open: ccOpen_(u), left: '∞', max: CC_MAX_ };
 }
 function ccImg_(p) {
   var b = String(p.img || '');
@@ -42,8 +38,6 @@ function ccFetch_(url, headers, body) {
   return { code: r.getResponseCode(), d: d };
 }
 function ccLog_(who, r) { console.error(who + ' ' + r.code + ' ' + JSON.stringify(r.d && r.d.error || r.d).slice(0, 600)); }
-
-function ccSpend_() { withLock_(function () { var n = ccUsed_(); if (n >= ccLimit_()) throw new Error('오늘 만들 수 있는 카드를 모두 만들었어요. 내일 또 만나요!'); props_().setProperty('CC_DAY', ccDay_() + ':' + (n + 1)); }); }
 
 /* 사진 → 카드 내용 (Claude) */
 function ccAnalyze_(img, mine) {
@@ -198,7 +192,6 @@ function cc_(a, p) {
       if (!s.ready) throw new Error('AI 준비가 아직 안 됐어요. 부모님이 키를 넣어야 해요');
       if (!s.open) throw new Error('가족 암호를 먼저 넣어 주세요');
       if (ids.length >= CC_MAX_) throw new Error('카드는 ' + CC_MAX_ + '장까지 가질 수 있어요');
-      ccSpend_();
       var mine = ids.map(ccCard_).filter(Boolean), x = ccAnalyze_(img, mine);
       if (x.kind === 'person') throw new Error('사람 얼굴이 보여요. 피규어만 나오게 다시 찍어 주세요');
       if (x.kind === 'unclear') throw new Error('사진이 흐리거나 어두워요. 밝은 곳에서 가까이 찍어 주세요');
@@ -206,16 +199,15 @@ function cc_(a, p) {
       var c = CE.make(x), same = mine[parseInt(x.sameAs, 10) - 1]; c.lk = CE.text(x.look, 260, 'a colorful toy monster');
       var tk = Utilities.getUuid().replace(/-/g, '');
       cache_().put('CT_' + tk, JSON.stringify({ uid: u.id, c: c, h: ccSha_(img), d: 0 }), 3600);
-      return { ticket: tk, card: ccPub_(c), same: same ? same.n : '', art: s.art, left: Math.max(0, ccLimit_() - ccUsed_()) };
+      return { ticket: tk, card: ccPub_(c), same: same ? same.n : '', art: s.art, left: '∞' };
     }
     case 'ccRedo': {                                         // 이미 있는 카드의 그림만 새로 그리기
       var rc = ccCard_(String(p.card)), ri = ccImg_(p), rs = ccStatus_(u);
       if (!rc || rc.u !== u.id) throw new Error('내 카드가 아니에요');
       if (!rs.ready) throw new Error('AI 준비가 아직 안 됐어요'); if (!rs.open) throw new Error('가족 암호를 먼저 넣어 주세요');
-      ccSpend_();
       var rk = Utilities.getUuid().replace(/-/g, ''), old = rc.id, nc = JSON.parse(JSON.stringify(rc)); delete nc.f; delete nc.id;
       cache_().put('CT_' + rk, JSON.stringify({ uid: u.id, c: nc, h: ccSha_(ri), d: 0, old: old }), 3600);
-      return { ticket: rk, card: ccPub_(rc), same: '', art: true, left: Math.max(0, ccLimit_() - ccUsed_()) };
+      return { ticket: rk, card: ccPub_(rc), same: '', art: true, left: '∞' };
     }
     case 'ccDraw': case 'ccSave': {
       var key = 'CT_' + String(p.ticket || '').replace(/\W/g, ''), t;

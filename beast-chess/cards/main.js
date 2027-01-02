@@ -94,7 +94,7 @@ let SC = null;
 const loadImg = src => new Promise((r, j) => { const m = new Image(); m.onload = () => r(m); m.onerror = () => j(new Error('사진을 열 수 없어요')); m.src = src; });
 function fit(m, w, h, cover, filter){ const c = document.createElement('canvas'); let iw = m.naturalWidth || m.width, ih = m.naturalHeight || m.height; if(cover){ c.width = w; c.height = h; const k = Math.max(w/iw, h/ih), x = c.getContext('2d'); x.filter = filter || 'none'; x.drawImage(m, (w - iw*k)/2, (h - ih*k)/2, iw*k, ih*k); } else { const k = Math.min(1, w/Math.max(iw, ih)); c.width = Math.round(iw*k); c.height = Math.round(ih*k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(m, 0, 0, c.width, c.height); } return c; }
 function pack(c){ for(const q of [.86, .78, .68, .56, .42, .3]) for(const t of ['image/webp', 'image/jpeg']){ const d = c.toDataURL(t, q); if(d.startsWith('data:' + t) && d.length < 94000) return d; } return fit(c, 300, 400, true).toDataURL('image/jpeg', .5); }
-function scanHome(msg){ SC = null; go('scan'); const s = status || {}; $('sLeft').textContent = s.left != null ? `오늘 ${s.left}장` : '';
+function scanHome(msg){ SC = null; go('scan'); const s = status || {}; $('sLeft').textContent = `내 카드 ${mine.length}장`;
   $('sBody').innerHTML = `<div class="col"><div style="font-size:72px;line-height:1">📸</div>${msg ? `<p style="color:#ffc9c9">${esc(msg)}</p>` : '<p>가지고 있는 피규어를 찍으면<br>AI가 살펴보고 카드로 만들어 줘요!</p>'}<div class="row"><button class="btn" id="sCam">사진 찍기</button><button class="btn g" id="sGal">앨범에서 고르기</button></div></div><div class="tip">✔ 피규어 <b>하나만</b> 크게 나오게<br>✔ 밝은 곳에서, 배경은 깨끗하게<br>✔ 사람 얼굴은 나오지 않게 찍어요<br>찍은 사진은 AI(Gemini·Claude)에게 보내서 카드를 만들어요.</div>`;
   $('sCam').onclick = () => $('cam').click(); $('sGal').onclick = () => $('gal').click(); }
 async function openScan(){ sfx('tap'); if(!await needUser()) return; if(!status || status.lost || !status.open) await sync(); if(!status) return toast('인터넷 연결을 확인해 주세요');
@@ -112,12 +112,12 @@ async function stage(svg, t){
   const c = fit(await loadImg(BGS[t]), 480, 640, true), g = c.getContext('2d'), k = Math.min(424/(r - l), 424/(b - u)), w = (r - l)*k, h = (b - u)*k, px = 240 - w/2, py = 258 - h/2, put = (col, bl, dy) => { g.shadowColor = col; g.shadowBlur = bl; g.shadowOffsetY = dy; g.drawImage(a, l, u, r - l, b - u, px, py, w, h); };
   put('rgba(8,4,24,.75)', 26, 16); put('rgba(255,255,255,.95)', 5, 0); put('rgba(255,255,255,.9)', 3, 0); return c; }
 async function redo(c){ if(!await needUser()) return; if(!status || !status.open) return openScan(); await needArt([c]); if(!ART[c.id]) return toast('카드 그림을 아직 못 불러왔어요');
-  const cv = fit(await loadImg(ART[c.id]), 1024), data = cv.toDataURL('image/jpeg', .92); go('scan'); const my = SC = {img:data.split(',')[1], data, photo:ART[c.id], arts:[]}; $('sBody').innerHTML = '<p>준비하는 중…</p>';
-  try{ const d = await call('ccRedo', {card:c.id, img:my.img}); if(SC !== my) return; Object.assign(my, d); if(status) status.left = d.left; $('sLeft').textContent = `오늘 ${d.left}장`; my.card.id = 'new'; my.card.art = my.photo; reveal(); }catch(e){ if(SC === my){ SC = null; go('book'); toast(e.message); } } }
+  const cv = fit(await loadImg(ART[c.id]), 1024), data = cv.toDataURL('image/jpeg', .92); go('scan'); $('sLeft').textContent = `내 카드 ${mine.length}장`; const my = SC = {img:data.split(',')[1], data, photo:ART[c.id], arts:[]}; $('sBody').innerHTML = '<p>준비하는 중…</p>';
+  try{ const d = await call('ccRedo', {card:c.id, img:my.img}); if(SC !== my) return; Object.assign(my, d); my.card.id = 'new'; my.card.art = my.photo; reveal(); }catch(e){ if(SC === my){ SC = null; go('book'); toast(e.message); } } }
 async function analyze(data, canvas){
   const my = SC = {img:data.split(',')[1], data, canvas}; const say = ['피규어를 살펴보는 중…', '어떤 힘을 가졌을까?', '기술을 생각하는 중…', '이름을 짓는 중…']; let k = 0;
   $('sBody').innerHTML = `<div class="shot go"><img src="${data}" alt=""></div><div class="col"><h1 style="flex:none" id="sSay">${say[0]}</h1><p>10초쯤 걸려요</p></div>`; const iv = setInterval(() => { if($('sSay')) $('sSay').textContent = say[++k%4]; }, 2600);
-  try{ const d = await call('ccScan', {img:my.img}); if(SC !== my) return; Object.assign(my, d); if(status) status.left = d.left; $('sLeft').textContent = `오늘 ${d.left}장`; my.photo = pack(fit(canvas, 480, 640, true, 'saturate(1.25) contrast(1.08)')); my.arts = []; my.card.id = 'new'; my.card.art = null; reveal(); }
+  try{ const d = await call('ccScan', {img:my.img}); if(SC !== my) return; Object.assign(my, d); my.photo = pack(fit(canvas, 480, 640, true, 'saturate(1.25) contrast(1.08)')); my.arts = []; my.card.id = 'new'; my.card.art = null; reveal(); }
   catch(e){ if(SC === my) scanHome(e.message); } finally{ clearInterval(iv); }
 }
 function reveal(){ const my = SC, c = my.card;
