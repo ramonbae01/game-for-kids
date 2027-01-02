@@ -1,9 +1,10 @@
 /* =========================================================
    🃏 피규어 카드 배틀 서버
    스크립트 속성(⚙️ 프로젝트 설정 → 스크립트 속성)에 넣는 값
-   - ANTHROPIC_API_KEY  : 사진 분석과 카드 그림 (Claude) ← 꼭 필요
+   - ANTHROPIC_API_KEY  : 사진 분석, Gemini 가 안 될 때 카드 그림 (Claude) ← 꼭 필요
    - CARD_CODE          : 부모님이 정하는 가족 암호   ← 꼭 필요 (모르는 사람이 AI 요금을 쓰지 못하게)
-   - CARD_PAINTER       : gemini 라고 쓰면 그림만 Gemini 가 그려요 (GEMINI_API_KEY 와 구글 결제 등록 필요). 없으면 Claude
+   - GEMINI_API_KEY     : 그림은 Gemini 가 먼저 그리고, 실패하면 Claude 가 그려요. 없으면 처음부터 Claude
+   - CARD_PAINTER       : claude 라고 쓰면 Gemini 를 쓰지 않아요
    - CARD_DAILY         : 하루에 만들 수 있는 카드 수 (없으면 20)
    - CLAUDE_MODEL(분석) / CLAUDE_ART_MODEL(그림) / GEMINI_IMAGE_MODEL : AI 모델 바꾸기 (없으면 아래 기본값)
    ========================================================= */
@@ -107,7 +108,7 @@ function ccSvg_(t) {
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="800" height="800">' + m[1] + '</svg>';
 }
 
-/* 카드 그림 그리기 (Gemini, CARD_PAINTER 가 gemini 일 때만). 그림(base64)을 돌려줘요 */
+/* 카드 그림 그리기 (Gemini). 그림(base64)을 돌려줘요 */
 function ccPaint_(img, x) {
   var key = ccProp_('GEMINI_API_KEY'), root = 'https://generativelanguage.googleapis.com/v1beta/', H = { 'x-goog-api-key': key }, model = ccProp_('GEMINI_IMAGE_MODEL') || cache_().get('CC_GM') || CC_GEMINI_;
   var text = 'Redraw the toy figure in this photo as an original, high-end trading card illustration for a kids\' game. Keep the toy recognizable: same shape, colors, face and accessories (' + x.lk + '). ' +
@@ -224,8 +225,12 @@ function cc_(a, p) {
           if (!ccOpen_(u)) throw new Error('가족 암호를 먼저 넣어 주세요');
           if (q.d >= 3) throw new Error('그림은 카드마다 3번까지만 그릴 수 있어요'); q.d++; cache_().put(key, JSON.stringify(q), 3600); return q; });
         var im = ccImg_(p); if (ccSha_(im) !== t.h) throw new Error('다른 사진이에요. 사진부터 다시 해 주세요');
-        if (ccProp_('CARD_PAINTER') !== 'gemini' || !ccProp_('GEMINI_API_KEY')) return { svg: ccSketch_(im, t.c), more: 3 - t.d };
-        var o = ccPaint_(im, t.c); return { art: 'data:' + o.m + ';base64,' + o.b, more: 3 - t.d };
+        // Gemini 가 먼저 그리고, 안 되면 Claude Sonnet 이 그려요. 사용량이 다 찼으면 10분 동안은 바로 Claude 로
+        if (ccProp_('GEMINI_API_KEY') && ccProp_('CARD_PAINTER') !== 'claude' && !cache_().get('CC_GFULL')) {
+          try { var o = ccPaint_(im, t.c); return { art: 'data:' + o.m + ';base64,' + o.b, more: 3 - t.d, by: 'gemini' }; }
+          catch (e) { console.warn('Gemini 대신 Claude 가 그려요: ' + e.message); if (/사용량/.test(e.message)) cache_().put('CC_GFULL', '1', 600); }
+        }
+        return { svg: ccSketch_(im, t.c), more: 3 - t.d, by: 'claude' };
       }
       var art = String(p.art || ''); if (!/^data:image\/(webp|jpeg);base64,[0-9A-Za-z+\/=]+$/.test(art) || art.length > 95000) throw new Error('카드 그림을 저장할 수 없어요');
       t = withLock_(function () { var q = JSON.parse(cache_().get(key) || 'null'); if (!q || q.uid !== u.id) throw new Error('카드 만들기 시간이 지났어요'); cache_().remove(key); return q; });

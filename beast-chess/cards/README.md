@@ -20,7 +20,8 @@
 |---|---|
 | `ANTHROPIC_API_KEY` | 사진 분석과 카드 그림 (Claude). 꼭 필요 |
 | `CARD_CODE` | 가족 암호. 꼭 필요. 이 암호를 넣은 사람만 카드를 만들 수 있어요 |
-| `CARD_PAINTER` | `gemini` 라고 쓰면 그림만 Gemini 가 그려요 (`GEMINI_API_KEY` 와 구글 결제 등록 필요). 없으면 Claude 가 도형(SVG)으로 그려요 |
+| `GEMINI_API_KEY` | 카드 그림을 먼저 그려요. 무료 사용량이 다 찼거나 실패하면 Claude Sonnet 이 도형(SVG)으로 대신 그려요 |
+| `CARD_PAINTER` | `claude` 라고 쓰면 Gemini 를 쓰지 않아요 |
 | `CARD_DAILY` | 하루에 만들 수 있는 카드 수, 모두 합쳐서 (없으면 20) |
 | `CLAUDE_MODEL`, `CLAUDE_ART_MODEL`, `GEMINI_IMAGE_MODEL` | AI 모델을 바꿀 때만. 기본은 분석 Haiku, 그림 Sonnet |
 
