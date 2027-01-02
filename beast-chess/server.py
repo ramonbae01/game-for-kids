@@ -16,6 +16,7 @@ import socket
 import sys
 import threading
 import time
+import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -500,6 +501,10 @@ def social(a, p):
     return None
 
 
+# 카드 배틀이 쓰는 구글 서버 주소 (시험할 때는 환경 변수 CARDS_URL 로 바꿔요)
+CARDS_URL = os.environ.get('CARDS_URL') or 'https://script.google.com/macros/s/AKfycbwZYsD10I_IJh5dQYUS5BCk3VQKHqPp4SZTu-MEwtZ8c9dOeJ8_4Dl2i6qS1LI3xjpBKQ/exec'
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=ROOT, **kwargs)
@@ -507,16 +512,42 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path in ('/', '') or self.path.startswith('/?'):
             self.path = '/index.html'
-        if self.path.split('?')[0] not in ('/index.html', '/chickenrun.html', '/racing.html', '/city.html', '/carrier.html'):
+        if self.path.split('?')[0] not in ('/index.html', '/chickenrun.html', '/racing.html', '/city.html', '/carrier.html', '/cards.html'):
             self.send_error(404)
             return
         super().do_GET()
+
+    def send_cards(self):
+        """피규어 카드 배틀은 앱·웹과 카드를 함께 쓰도록 구글 서버(Apps Script)로 넘겨요"""
+        try:
+            n = int(self.headers.get('Content-Length') or 0)
+            q = json.loads(self.rfile.read(n) or b'{}') if n < 2000000 else {}
+            a = str(q.get('a', ''))
+            if not re.fullmatch(r'register|c[cb][A-Z][A-Za-z]{2,10}', a):
+                raise ApiError('알 수 없는 요청이에요')
+            req = urllib.request.Request(CARDS_URL, json.dumps({'api': a, 'p': q.get('p') or {}}).encode('utf-8'), {'Content-Type': 'application/json'})
+            with urllib.request.urlopen(req, timeout=170) as f:
+                body = f.read()
+            if not body.lstrip().startswith(b'{'):
+                raise ApiError('구글 서버가 아직 준비되지 않았어요')
+        except ApiError as e:
+            body = json.dumps({'error': str(e)}, ensure_ascii=False).encode('utf-8')
+        except Exception:  # noqa
+            body = json.dumps({'error': '인터넷 연결을 확인해 주세요'}, ensure_ascii=False).encode('utf-8')
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_POST(self):
         if not self.path.startswith('/api/'):
             self.send_error(404)
             return
         action = self.path[5:].split('?')[0]
+        if action == 'cards':
+            self.send_cards()
+            return
         try:
             n = int(self.headers.get('Content-Length') or 0)
             payload = json.loads(self.rfile.read(n) or b'{}')

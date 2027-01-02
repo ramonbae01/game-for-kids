@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>피규어 카드 배틀</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap" rel="stylesheet">
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<div id="bg"></div>
+
+<section id="home" class="scr">
+  <header><button class="ic" id="hBack" aria-label="게임 고르기로">🏠</button><h1>피규어 <b>카드 배틀</b></h1><button class="ic" id="hSound" aria-label="소리">🔊</button></header>
+  <div class="hero" id="hero"></div>
+  <div class="menu">
+    <button class="big scan" id="bScan"><i>📸</i><span>피규어 찍어서 카드 만들기<small id="scanNote">장난감 사진이 진짜 카드가 돼요</small></span></button>
+    <button class="big" id="bCpu"><i>🤖</i><span>컴퓨터와 대결</span></button>
+    <button class="big" id="bNet"><i>👥</i><span>친구와 대결</span></button>
+    <button class="big" id="bBook"><i>📚</i><span>내 카드<small id="bookNote"></small></span></button>
+    <button class="big" id="bRule"><i>❓</i><span>게임 방법</span></button>
+  </div>
+</section>
+
+<section id="book" class="scr">
+  <header><button class="ic" data-go="home" aria-label="뒤로">←</button><h1 id="bookT">내 카드</h1><button class="btn sm" id="bAuto">자동 팀</button></header>
+  <div class="team"><div class="tl">내 팀 <small>맨 앞 카드가 먼저 싸워요. 카드를 눌러 넣고 빼요</small></div><div id="slots"></div></div>
+  <div class="list" id="list"></div>
+</section>
+
+<section id="scan" class="scr">
+  <header><button class="ic" id="sBack" aria-label="뒤로">←</button><h1>카드 만들기</h1><span class="chip" id="sLeft"></span></header>
+  <div id="sBody"></div>
+  <input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="gal" accept="image/*" hidden>
+</section>
+
+<section id="lobby" class="scr">
+  <header><button class="ic" id="lBack" aria-label="뒤로">←</button><h1>친구와 대결</h1><span class="chip" id="lMe"></span></header>
+  <div id="lBody"></div>
+</section>
+
+<section id="battle" class="scr">
+  <div class="hud o"><button class="ic" id="bQuit" aria-label="그만하기">✕</button><b id="oName"></b><span class="pts" id="oPts"></span><span class="tn" id="tn"></span></div>
+  <div class="bench o" id="oBench"></div>
+  <div class="field" id="field"><div class="spot o" id="oSpot"></div><div class="spot m" id="mSpot"></div><div id="banner"></div></div>
+  <div class="bench m" id="mBench"></div>
+  <div class="hud m"><b id="mName"></b><span class="pts" id="mPts"></span><span id="hint"></span></div>
+  <div class="acts" id="acts"><button id="aEn"></button><button id="aM0" class="mv"></button><button id="aM1" class="mv"></button><button id="aRet"></button><button id="aEnd"></button></div>
+  <canvas id="fx"></canvas>
+</section>
+
+<div class="modal" id="modal"><div class="box" id="box"></div></div>
+<div id="toast"></div>
+<script>
+/*ENGINE*/
+const STARTERS = "STARTERS", BASIC = "BASIC", SART = "SART";
+/*MAIN*/
+</script>
+</body>
+</html>

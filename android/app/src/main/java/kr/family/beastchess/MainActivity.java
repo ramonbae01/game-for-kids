@@ -452,7 +452,8 @@ public class MainActivity extends Activity {
             HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
             c.setInstanceFollowRedirects(false);
             c.setConnectTimeout(10000);
-            c.setReadTimeout(15000);
+            // 카드 만들기는 AI가 사진을 보고 그림을 그리는 동안 오래 걸려요
+            c.setReadTimeout("ccScan".equals(action) || "ccDraw".equals(action) ? 160000 : 15000);
             c.setRequestProperty("Accept", "application/json");
             if (postBody != null && hop == 0) {
                 c.setRequestMethod("POST");
