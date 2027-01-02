@@ -22,7 +22,7 @@
 | `CARD_CODE` | 가족 암호. 꼭 필요. 이 암호를 넣은 사람만 카드를 만들 수 있어요 |
 | `CARD_PAINTER` | `gemini` 라고 쓰면 그림만 Gemini 가 그려요 (`GEMINI_API_KEY` 와 구글 결제 등록 필요). 없으면 Claude 가 도형(SVG)으로 그려요 |
 | `CARD_DAILY` | 하루에 만들 수 있는 카드 수, 모두 합쳐서 (없으면 20) |
-| `CLAUDE_MODEL`, `GEMINI_IMAGE_MODEL` | AI 모델을 바꿀 때만 |
+| `CLAUDE_MODEL`, `CLAUDE_ART_MODEL`, `GEMINI_IMAGE_MODEL` | AI 모델을 바꿀 때만. 기본은 분석 Haiku, 그림 Sonnet |
 
 카드 그림은 내 구글 드라이브의 `GameBox 카드` 폴더에 보관해요. 폴더를 지우면 그림도 사라져요.
 PC 서버(`server.py`)로 열어도 카드와 대결방은 구글 서버 것을 함께 써요.
