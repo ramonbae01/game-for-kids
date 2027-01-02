@@ -95,3 +95,5 @@ def card(f, t, seed):
 if __name__ == '__main__':
     o = os.path.join(R, 'cards/art'); os.makedirs(o, exist_ok=True); d = json.load(open(os.path.join(R, 'cards/starters.json'), encoding='utf-8'))
     for q in d['기본'] + d['상대']: card(os.path.join(R, 'characters', q[0] + '.webp'), q[2], int(q[0][1:]) + 7).resize((400, 560), Image.LANCZOS).save(os.path.join(o, 's' + q[0][1:] + '.webp'), quality=62, method=6)   # Apps Script 는 프로젝트 전체가 10MB 를 넘으면 저장이 안 돼서 작게
+    os.makedirs(os.path.join(o, 'bg'), exist_ok=True)     # Claude 가 그린 캐릭터 뒤에 깔 배경
+    for t in LIGHT: im(scene(t, 11) + halo(LIGHT[t], .75)).resize((400, 560), Image.LANCZOS).save(os.path.join(o, 'bg', t + '.webp'), quality=55, method=6)

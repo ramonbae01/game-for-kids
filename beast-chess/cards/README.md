@@ -18,9 +18,9 @@
 
 | 속성 | 뜻 |
 |---|---|
-| `ANTHROPIC_API_KEY` | 사진 분석 (Claude). 꼭 필요 |
+| `ANTHROPIC_API_KEY` | 사진 분석과 카드 그림 (Claude). 꼭 필요 |
 | `CARD_CODE` | 가족 암호. 꼭 필요. 이 암호를 넣은 사람만 카드를 만들 수 있어요 |
-| `GEMINI_API_KEY` | 카드 그림 (Gemini). 없으면 찍은 사진이 카드에 들어가요 |
+| `CARD_PAINTER` | `gemini` 라고 쓰면 그림만 Gemini 가 그려요 (`GEMINI_API_KEY` 와 구글 결제 등록 필요). 없으면 Claude 가 도형(SVG)으로 그려요 |
 | `CARD_DAILY` | 하루에 만들 수 있는 카드 수, 모두 합쳐서 (없으면 20) |
 | `CLAUDE_MODEL`, `GEMINI_IMAGE_MODEL` | AI 모델을 바꿀 때만 |
 

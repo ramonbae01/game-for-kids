@@ -11,11 +11,12 @@ js = eng + ';var o={};' + json.dumps(x, ensure_ascii=False) + '.forEach(function
 cards = json.loads(subprocess.run(['node', '-e', js], capture_output=True, text=True, check=True).stdout)
 basic = ['s' + q[0][1:] for q in raw['기본']]
 art = {i: 'data:image/webp;base64,' + base64.b64encode(open(os.path.join(R, 'cards/art', i + '.webp'), 'rb').read()).decode() for i in cards}
+bgs = {t: 'data:image/webp;base64,' + base64.b64encode(open(os.path.join(R, 'cards/art/bg', t + '.webp'), 'rb').read()).decode() for t in ('water', 'fire', 'grass', 'mystic', 'power', 'electric')}
 J = lambda o: json.dumps(o, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
 srv = eng + '\n' + rd('cards/server.js').replace('/*STARTERS*/{}', J({i: cards[i] for i in basic}))
 g = rd('Code.gs'); a, b = '/* ▼▼ 카드 배틀 (tools/make_cards.py 가 넣어요. 고칠 때는 cards/ 에서) ▼▼ */', '/* ▲▲ 카드 배틀 ▲▲ */'
 g = (g[:g.index(a)] + a + '\n' + srv + b + g[g.index(b) + len(b):]) if a in g else g.rstrip() + '\n\n' + a + '\n' + srv + b + '\n'
 open(os.path.join(R, 'Code.gs'), 'w', encoding='utf-8').write(g)
 if os.path.exists(os.path.join(R, 'cards/page.html')):
-    h = rd('cards/page.html').replace('/*CSS*/', rd('cards/style.css')).replace('/*ENGINE*/', eng).replace('/*MAIN*/', rd('cards/main.js')).replace('"STARTERS"', J(cards)).replace('"BASIC"', J(basic)).replace('"SART"', J(art))
+    h = rd('cards/page.html').replace('/*CSS*/', rd('cards/style.css')).replace('/*ENGINE*/', eng).replace('/*MAIN*/', rd('cards/main.js')).replace('"STARTERS"', J(cards)).replace('"BASIC"', J(basic)).replace('"SART"', J(art)).replace('"BGS"', J(bgs))
     open(os.path.join(R, 'cards.html'), 'w', encoding='utf-8').write(h); print('cards.html', len(h.encode()) // 1024, 'KB')
